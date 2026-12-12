@@ -69,6 +69,11 @@ export const PatientProfileView: React.FC<Props> = ({
 
   const [resultModalProcId, setResultModalProcId] = useState<string | null>(null);
   const [resultText, setResultText] = useState("");
+  const [resultFile, setResultFile] = useState<{
+    fileName: string;
+    mimeType: string;
+    dataBase64: string;
+  } | null>(null);
   const [printRx, setPrintRx] = useState<Prescription | null>(null);
   const [previewAtt, setPreviewAtt] = useState<{ att: Attachment; dataUrl: string } | null>(null);
 
@@ -134,12 +139,26 @@ export const PatientProfileView: React.FC<Props> = ({
 
   const handleAddResult = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!resultModalProcId || !resultText.trim()) return;
+    if (!resultModalProcId || (!resultText.trim() && !resultFile)) return;
+    let attachmentId: string | null = null;
+    if (resultFile) {
+      const savedAtt = await tbibApi.saveAttachmentBytes({
+        patientId,
+        visitId: selectedVisit?.id ?? null,
+        procedureId: resultModalProcId,
+        fileName: resultFile.fileName,
+        mimeType: resultFile.mimeType,
+        dataBase64: resultFile.dataBase64,
+      });
+      attachmentId = savedAtt.id;
+    }
     await tbibApi.addProcedureResult({
       procedureId: resultModalProcId,
-      resultText: resultText.trim(),
+      resultText: resultText.trim() || (resultFile ? `Fichier joint : ${resultFile.fileName}` : ""),
+      attachmentId,
     });
     setResultText("");
+    setResultFile(null);
     setResultModalProcId(null);
     await loadAll();
   };
@@ -582,11 +601,26 @@ export const PatientProfileView: React.FC<Props> = ({
                             {t.resultHistory}
                           </p>
                           {pr.results.map((r) => (
-                            <div key={r.id} className="text-xs bg-white p-2.5 rounded-lg border border-slate-200/60">
-                              <span className="text-[10px] text-slate-400 block mb-0.5">
-                                {r.createdAt.slice(0, 16).replace("T", " ")}
-                              </span>
-                              <p className="text-slate-800">{r.resultText}</p>
+                            <div key={r.id} className="text-xs bg-white p-2.5 rounded-lg border border-slate-200/60 flex items-start justify-between gap-3">
+                              <div>
+                                <span className="text-[10px] text-slate-400 block mb-0.5">
+                                  {r.createdAt.slice(0, 16).replace("T", " ")}
+                                </span>
+                                <p className="text-slate-800">{r.resultText}</p>
+                              </div>
+                              {r.attachmentId && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const att = attachments.find((a) => a.id === r.attachmentId);
+                                    if (att) handleOpenAttachment(att);
+                                  }}
+                                  className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-[11px] font-semibold hover:bg-blue-100 cursor-pointer"
+                                >
+                                  <Paperclip className="w-3 h-3" />
+                                  {r.attachmentName || "Voir fichier"}
+                                </button>
+                              )}
                             </div>
                           ))}
                         </div>
@@ -662,10 +696,48 @@ export const PatientProfileView: React.FC<Props> = ({
               placeholder="Saisir le résultat (conservé dans l'historique sans écraser les précédents)..."
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
             />
+            <div className="flex items-center justify-between gap-2">
+              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold hover:bg-slate-200/70 cursor-pointer">
+                <Paperclip className="w-3.5 h-3.5" />
+                {resultFile ? resultFile.fileName : "Joindre PDF / Image (optionnel)"}
+                <input
+                  type="file"
+                  accept=".pdf,image/png,image/jpeg,image/webp"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                      const res = String(reader.result ?? "");
+                      const dataBase64 = res.includes(",") ? res.split(",")[1] : res;
+                      setResultFile({
+                        fileName: file.name,
+                        mimeType: file.type || "application/octet-stream",
+                        dataBase64,
+                      });
+                    };
+                    reader.readAsDataURL(file);
+                  }}
+                />
+              </label>
+              {resultFile && (
+                <button
+                  type="button"
+                  onClick={() => setResultFile(null)}
+                  className="text-xs text-red-600 hover:underline cursor-pointer"
+                >
+                  Retirer
+                </button>
+              )}
+            </div>
             <div className="flex justify-end gap-2">
               <button
                 type="button"
-                onClick={() => setResultModalProcId(null)}
+                onClick={() => {
+                  setResultModalProcId(null);
+                  setResultFile(null);
+                }}
                 className="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
               >
                 {t.cancel}

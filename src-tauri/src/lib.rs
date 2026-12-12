@@ -1078,6 +1078,35 @@ fn create_local_backup(state: State<AppState>, custom_dir: Option<String>) -> Re
     )
     .map_err(|e| e.to_string())?;
 
+    // Prune oldest local zip backups beyond configured keep_count
+    let keep_count: usize = conn
+        .query_row(
+            "SELECT auto_backup_keep_count FROM doctor_profile WHERE id = 1",
+            [],
+            |r| r.get::<_, i64>(0),
+        )
+        .unwrap_or(7)
+        .max(1) as usize;
+    if let Ok(entries) = fs::read_dir(&target_dir) {
+        let mut zips: Vec<PathBuf> = entries
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| {
+                p.file_name()
+                    .and_then(|n| n.to_str())
+                    .map(|n| n.starts_with("tbib_backup_") && n.ends_with(".zip"))
+                    .unwrap_or(false)
+            })
+            .collect();
+        zips.sort();
+        if zips.len() > keep_count {
+            let remove_n = zips.len() - keep_count;
+            for old in zips.into_iter().take(remove_n) {
+                let _ = fs::remove_file(old);
+            }
+        }
+    }
+
     Ok(BackupRecord {
         id,
         backup_type: "local_manual".to_string(),

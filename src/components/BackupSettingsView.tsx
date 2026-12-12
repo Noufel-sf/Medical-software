@@ -6,10 +6,14 @@ import type { BackupRecord, DoctorProfile } from "../types";
 interface Props {
   profile: DoctorProfile;
   t: Record<string, string>;
+  onProfileUpdated: (p: DoctorProfile) => void;
 }
 
-export const BackupSettingsView: React.FC<Props> = ({ profile, t }) => {
+export const BackupSettingsView: React.FC<Props> = ({ profile, t, onProfileUpdated }) => {
   const [backups, setBackups] = useState<BackupRecord[]>([]);
+  const [autoEnabled, setAutoEnabled] = useState(profile.autoBackupEnabled);
+  const [backupPath, setBackupPath] = useState(profile.autoBackupPath);
+  const [keepCount, setKeepCount] = useState(profile.autoBackupKeepCount);
   const [passphrase, setPassphrase] = useState("");
   const [restorePath, setRestorePath] = useState("");
   const [restorePass, setRestorePass] = useState("");
@@ -23,6 +27,26 @@ export const BackupSettingsView: React.FC<Props> = ({ profile, t }) => {
   useEffect(() => {
     loadBackups();
   }, []);
+
+  const handleSaveBackupConfig = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setStatusMsg("");
+    try {
+      const updated = await tbibApi.updateDoctorProfile({
+        ...profile,
+        autoBackupEnabled: autoEnabled,
+        autoBackupPath: backupPath.trim(),
+        autoBackupKeepCount: Math.max(1, keepCount),
+      });
+      onProfileUpdated(updated);
+      setStatusMsg("Paramètres de sauvegarde locale enregistrés.");
+    } catch (err) {
+      setStatusMsg(String(err));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const handleLocalBackup = async () => {
     setBusy(true);
@@ -92,10 +116,42 @@ export const BackupSettingsView: React.FC<Props> = ({ profile, t }) => {
             </div>
           </div>
 
-          <div className="text-xs text-slate-600 bg-slate-50 rounded-xl p-3.5 border border-slate-200/70">
-            <span className="font-semibold text-slate-800">Dossier cible : </span>
-            <span className="break-all">{profile.autoBackupPath || "AppData/backups"}</span>
-          </div>
+          <form onSubmit={handleSaveBackupConfig} className="space-y-3 bg-slate-50 rounded-xl p-3.5 border border-slate-200/70">
+            <label className="flex items-center gap-2 text-xs font-semibold text-slate-800 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={autoEnabled}
+                onChange={(e) => setAutoEnabled(e.target.checked)}
+                className="rounded border-slate-300 text-blue-600"
+              />
+              Activer la sauvegarde automatique locale
+            </label>
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+              <input
+                type="text"
+                value={backupPath}
+                onChange={(e) => setBackupPath(e.target.value)}
+                placeholder="Dossier de sauvegarde"
+                className="sm:col-span-3 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs"
+              />
+              <input
+                type="number"
+                min={1}
+                max={50}
+                value={keepCount}
+                onChange={(e) => setKeepCount(parseInt(e.target.value, 10) || 7)}
+                title="Nombre de copies à conserver"
+                className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={busy}
+              className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
+            >
+              Enregistrer la configuration
+            </button>
+          </form>
 
           <button
             onClick={handleLocalBackup}
