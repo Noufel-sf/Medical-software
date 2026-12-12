@@ -67,6 +67,26 @@ export function App() {
   const [patientModalOpen, setPatientModalOpen] = useState(false);
   const [editingPatient, setEditingPatient] = useState<Patient | null>(null);
   const [printRx, setPrintRx] = useState<Prescription | null>(null);
+  const [sidebarOpen, setSidebarOpen] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem("tbib_sidebar_open");
+      return saved === null ? true : saved === "true";
+    } catch {
+      return true;
+    }
+  });
+
+  const toggleSidebar = () => {
+    setSidebarOpen((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("tbib_sidebar_open", String(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
 
   const lang: Language = profile?.language ?? "fr";
   const t = translations[lang] ?? translations.fr;
@@ -154,51 +174,64 @@ export function App() {
 
   return (
     <div className="min-h-screen flex bg-slate-50 text-slate-900">
-      {/* DentDz-style Sharp Sidebar */}
-      <aside className="no-print w-60 shrink-0 bg-white border-e border-slate-200 flex flex-col justify-between">
-        <div>
-          <div className="h-14 px-4 border-b border-slate-200 flex items-center justify-between">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-7 h-7 bg-blue-600 text-white flex items-center justify-center font-extrabold text-sm shrink-0">
-                T
+      {/* DentDz-style Sharp Collapsible Sidebar */}
+      <aside
+        className={`no-print shrink-0 bg-white border-slate-200 overflow-hidden transition-all duration-300 ease-in-out ${
+          sidebarOpen ? "w-60 border-e opacity-100" : "w-0 border-e-0 opacity-0"
+        }`}
+      >
+        <div className="w-60 h-full flex flex-col justify-between">
+          <div>
+            <div className="h-14 px-4 border-b border-slate-200 flex items-center justify-between">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-7 h-7 bg-blue-600 text-white flex items-center justify-center font-extrabold text-sm shrink-0">
+                  T
+                </div>
+                <span className="text-base font-extrabold tracking-tight text-slate-900 truncate">
+                  {t.appTitle}
+                </span>
               </div>
-              <span className="text-base font-extrabold tracking-tight text-slate-900 truncate">
-                {t.appTitle}
-              </span>
+              <button
+                type="button"
+                onClick={toggleSidebar}
+                title="Fermer le menu"
+                className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer shrink-0"
+              >
+                <PanelLeft className="w-4 h-4" />
+              </button>
             </div>
-            <PanelLeft className="w-4 h-4 text-slate-400 shrink-0" />
+
+            <nav className="py-3 space-y-0.5">
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                const active = !activePatientId && tab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => {
+                      setActivePatientId(null);
+                      setActiveVisitId(undefined);
+                      setTab(item.id);
+                    }}
+                    className={`w-full flex items-center gap-3 px-4 py-2.5 text-[13px] font-semibold transition cursor-pointer border-s-2 ${
+                      active
+                        ? "bg-blue-50/90 text-blue-700 border-blue-600"
+                        : "text-slate-600 border-transparent hover:bg-slate-50 hover:text-slate-900"
+                    }`}
+                  >
+                    <Icon className={`w-4 h-4 ${active ? "text-blue-600" : "text-slate-400"}`} />
+                    <span className="truncate">{item.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
           </div>
 
-          <nav className="py-3 space-y-0.5">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const active = !activePatientId && tab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => {
-                    setActivePatientId(null);
-                    setActiveVisitId(undefined);
-                    setTab(item.id);
-                  }}
-                  className={`w-full flex items-center gap-3 px-4 py-2.5 text-[13px] font-semibold transition cursor-pointer border-s-2 ${
-                    active
-                      ? "bg-blue-50/90 text-blue-700 border-blue-600"
-                      : "text-slate-600 border-transparent hover:bg-slate-50 hover:text-slate-900"
-                  }`}
-                >
-                  <Icon className={`w-4 h-4 ${active ? "text-blue-600" : "text-slate-400"}`} />
-                  <span className="truncate">{item.label}</span>
-                </button>
-              );
-            })}
-          </nav>
-        </div>
-
-        <div className="p-3 border-t border-slate-200">
-          <div className="px-3 py-2.5 bg-slate-50 border border-slate-200">
-            <p className="text-[11px] font-bold text-slate-800">{t.offlineReady}</p>
-            <p className="text-[10px] text-slate-500 mt-0.5">{t.cloudBackupReady}</p>
+          <div className="p-3 border-t border-slate-200">
+            <div className="px-3 py-2.5 bg-slate-50 border border-slate-200">
+              <p className="text-[11px] font-bold text-slate-800">{t.offlineReady}</p>
+              <p className="text-[10px] text-slate-500 mt-0.5">{t.cloudBackupReady}</p>
+            </div>
           </div>
         </div>
       </aside>
@@ -208,6 +241,16 @@ export function App() {
         {/* DentDz-style Top Header Bar */}
         <header className="no-print sticky top-0 z-30 h-14 bg-white border-b border-slate-200 px-6 flex items-center justify-between gap-4">
           <div className="flex items-center gap-4 min-w-0 flex-1">
+            {!sidebarOpen && (
+              <button
+                type="button"
+                onClick={toggleSidebar}
+                title="Ouvrir le menu"
+                className="p-1.5 border border-slate-200 bg-slate-50 text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition cursor-pointer shrink-0"
+              >
+                <PanelLeft className="w-4 h-4" />
+              </button>
+            )}
             <h2 className="text-base font-bold text-slate-900 shrink-0">{currentTitle}</h2>
 
             <div className="relative flex-1 max-w-sm">
