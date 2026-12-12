@@ -229,36 +229,13 @@ export const PatientProfileView: React.FC<Props> = ({
     }
   };
 
-  const ensureVisit = async (): Promise<string | null> => {
-    if (isNew) {
-      notify("info", "Enregistrez d'abord les informations du patient.");
-      return null;
-    }
-    if (selectedVisit) return selectedVisit.id;
-    const v = await createVisit.mutateAsync({ patientId });
-    setSelectedVisitId(v.id);
-    return v.id;
-  };
-
-  const handleNewVisit = async () => {
-    if (isNew) {
-      notify("info", "Enregistrez d'abord les informations du patient.");
-      return;
-    }
-    const v = await createVisit.mutateAsync({ patientId });
-    setSelectedVisitId(v.id);
-    notify("success", "Nouvelle visite créée.");
-  };
-
-  const handleActionProcedure = async () => {
-    const vid = await ensureVisit();
-    if (!vid) return;
+  const handleActionProcedure = () => {
+    if (!selectedVisit) return;
     setShowProcForm((v) => !v);
   };
 
-  const handleActionPrescription = async () => {
-    const vid = await ensureVisit();
-    if (!vid) return;
+  const handleActionPrescription = () => {
+    if (!selectedVisit) return;
     const next = !showRxForm;
     setShowRxForm(next);
     if (next && rxMeds.every((m) => !m.name.trim())) {
@@ -367,14 +344,23 @@ export const PatientProfileView: React.FC<Props> = ({
     notify("success", "Ordonnance enregistrée.");
   };
 
+  const handleNewVisit = async () => {
+    if (isNew) {
+      notify("info", "Enregistrez d'abord les informations du patient.");
+      return;
+    }
+    const v = await createVisit.mutateAsync({ patientId });
+    setSelectedVisitId(v.id);
+    notify("success", "Nouvelle visite créée.");
+  };
+
   const handleUploadAttachment = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) return;
-    const vid = await ensureVisit();
-    if (!vid) {
+    if (!file || !selectedVisit) {
       e.target.value = "";
       return;
     }
+    const vid = selectedVisit.id;
     const reader = new FileReader();
     reader.onload = async () => {
       const result = String(reader.result ?? "");
@@ -630,30 +616,28 @@ export const PatientProfileView: React.FC<Props> = ({
         </div>
       </form>
 
-      {/* DIV 2: Action Buttons Bar (matching your uploaded image) */}
+      {/* DIV 2: Visit Bar — only shows Nouvelle visite until a visit is opened */}
       <div className="bg-surface border border-border px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={handleActionProcedure}
-            disabled={isNew}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-warning-soft text-warning border border-warning-border text-xs font-semibold hover:bg-amber-100 disabled:opacity-45 transition cursor-pointer"
-          >
-            <Stethoscope className="w-4 h-4" />
-            {t.addProcedure}
-          </button>
+        {selectedVisit ? (
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={handleActionProcedure}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-warning-soft text-warning border border-warning-border text-xs font-semibold hover:bg-amber-100 transition cursor-pointer"
+            >
+              <Stethoscope className="w-4 h-4" />
+              {t.addProcedure}
+            </button>
 
-          <button
-            type="button"
-            onClick={handleActionPrescription}
-            disabled={isNew}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-success-soft text-success border border-success-border text-xs font-semibold hover:bg-emerald-100 disabled:opacity-45 transition cursor-pointer"
-          >
-            <Pill className="w-4 h-4" />
-            {t.addPrescription}
-          </button>
+            <button
+              type="button"
+              onClick={handleActionPrescription}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-success-soft text-success border border-success-border text-xs font-semibold hover:bg-emerald-100 transition cursor-pointer"
+            >
+              <Pill className="w-4 h-4" />
+              {t.addPrescription}
+            </button>
 
-          {selectedVisit && (
             <button
               type="button"
               onClick={() => setConfirmVisitId(selectedVisit.id)}
@@ -662,24 +646,25 @@ export const PatientProfileView: React.FC<Props> = ({
             >
               <Trash2 className="w-4 h-4" />
             </button>
-          )}
 
-          <label
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 bg-surface-subtle text-slate-700 border border-border text-xs font-semibold transition ${
-              isNew ? "opacity-45 cursor-not-allowed" : "hover:bg-slate-200/70 cursor-pointer"
-            }`}
-          >
-            <Paperclip className="w-4 h-4" />
-            {t.addAttachment}
-            <input
-              type="file"
-              accept=".pdf,image/png,image/jpeg,image/webp"
-              disabled={isNew}
-              className="hidden"
-              onChange={handleUploadAttachment}
-            />
-          </label>
-        </div>
+            <label className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-surface-subtle text-slate-700 border border-border text-xs font-semibold hover:bg-slate-200/70 transition cursor-pointer">
+              <Paperclip className="w-4 h-4" />
+              {t.addAttachment}
+              <input
+                type="file"
+                accept=".pdf,image/png,image/jpeg,image/webp"
+                className="hidden"
+                onChange={handleUploadAttachment}
+              />
+            </label>
+          </div>
+        ) : (
+          <p className="text-xs font-semibold text-muted">
+            {isNew
+              ? "Enregistrez le patient pour démarrer une visite."
+              : "Sélectionnez une visite ou créez-en une nouvelle pour ajouter des actes et ordonnances."}
+          </p>
+        )}
 
         <button
           type="button"
