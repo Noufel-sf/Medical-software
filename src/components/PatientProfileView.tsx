@@ -3,6 +3,8 @@ import {
   ArrowLeft,
   Calendar,
   CalendarDays,
+  DollarSign,
+  Edit3,
   FilePlus2,
   Paperclip,
   Pill,
@@ -17,14 +19,17 @@ import {
   useAddProcedureResult,
   useAttachments,
   useCreatePatient,
+  useCreatePayment,
   useCreatePrescription,
   useCreateProcedure,
   useCreateVisit,
   useDeleteAttachment,
+  useDeletePayment,
   useDeletePrescription,
   useDeleteProcedure,
   useDeleteVisit,
   usePatient,
+  usePayments,
   usePrescriptions,
   usePrescriptionTemplates,
   useProcedures,
@@ -75,6 +80,7 @@ export const PatientProfileView: React.FC<Props> = ({
   const { data: procedures = [] } = useProcedures(isNew ? "__none__" : patientId);
   const { data: prescriptions = [] } = usePrescriptions(isNew ? "__none__" : patientId);
   const { data: attachments = [] } = useAttachments(isNew ? "__none__" : patientId);
+  const { data: allPayments = [] } = usePayments();
   const { data: allProcTypes = [] } = useProcedureTypes();
   const { data: templates = [] } = usePrescriptionTemplates();
 
@@ -92,8 +98,11 @@ export const PatientProfileView: React.FC<Props> = ({
   const deletePrescription = useDeletePrescription();
   const saveAttachment = useSaveAttachment();
   const deleteAttachment = useDeleteAttachment();
+  const createPayment = useCreatePayment();
+  const deletePayment = useDeletePayment();
 
-  // Div 1: Inline Patient Form State
+  // Div 1: Inline Patient Form State (collapsed to 1-line summary for returning patients)
+  const [editingInfo, setEditingInfo] = useState(isNew);
   const [fullName, setFullName] = useState("");
   const [ageMode, setAgeMode] = useState<"age" | "dob">("age");
   const [age, setAge] = useState("");
@@ -105,6 +114,7 @@ export const PatientProfileView: React.FC<Props> = ({
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
+    setEditingInfo(isNew);
     if (isNew) {
       setFullName("");
       setAgeMode("age");
@@ -176,10 +186,17 @@ export const PatientProfileView: React.FC<Props> = ({
     | { kind: "procedure"; id: string; label: string }
     | { kind: "prescription"; id: string; label: string }
     | { kind: "attachment"; id: string; label: string }
+    | { kind: "payment"; id: string; label: string }
     | null
   >(null);
+  const [showPayForm, setShowPayForm] = useState(false);
+  const [payAmount, setPayAmount] = useState("");
+  const [payMethod, setPayMethod] = useState("Espèces");
+  const [payKind, setPayKind] = useState<"income" | "refund">("income");
+  const [payError, setPayError] = useState("");
   const procFormRef = useRef<HTMLFormElement>(null);
   const rxFormRef = useRef<HTMLFormElement>(null);
+  const payFormRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     if (showProcForm) {
@@ -196,6 +213,14 @@ export const PatientProfileView: React.FC<Props> = ({
       });
     }
   }, [showRxForm]);
+
+  useEffect(() => {
+    if (showPayForm) {
+      requestAnimationFrame(() => {
+        payFormRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+    }
+  }, [showPayForm]);
 
   const validatePatientForm = (): boolean => {
     const errs: Record<string, string> = {};
@@ -237,6 +262,7 @@ export const PatientProfileView: React.FC<Props> = ({
       openPatient(created.id);
     } else if (patient) {
       await updatePatient.mutateAsync({ ...payload, id: patient.id });
+      setEditingInfo(false);
       notify("success", `Dossier de ${payload.fullName} mis à jour.`);
     }
   };
@@ -267,9 +293,35 @@ export const PatientProfileView: React.FC<Props> = ({
       await deletePrescription.mutateAsync(confirmTarget.id);
     } else if (confirmTarget.kind === "attachment") {
       await deleteAttachment.mutateAsync(confirmTarget.id);
+    } else if (confirmTarget.kind === "payment") {
+      await deletePayment.mutateAsync(confirmTarget.id);
     }
     notify("info", `« ${confirmTarget.label} » supprimé.`);
     setConfirmTarget(null);
+  };
+
+  const handleAddVisitPayment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedVisit || !patient) return;
+    const rawNum = Number(payAmount);
+    if (!payAmount.trim() || Number.isNaN(rawNum) || rawNum <= 0) {
+      setPayError("Saisissez un montant valide supérieur à 0 DA.");
+      return;
+    }
+    setPayError("");
+    const signed = payKind === "refund" ? -Math.round(rawNum) : Math.round(rawNum);
+    await createPayment.mutateAsync({
+      patientId: patient.id,
+      visitId: selectedVisit.id,
+      title: `${payKind === "refund" ? "Remboursement" : "Consultation"} - ${patient.fullName}`,
+      amountDa: signed,
+      kind: payKind,
+      method: payMethod,
+      paymentDate: selectedVisit.visitDate,
+    });
+    setPayAmount("");
+    setShowPayForm(false);
+    notify("success", "Paiement enregistré.");
   };
 
   const handleSaveVisitNote = async (visitId: string, note: string, visitDate: string) => {
@@ -414,52 +466,104 @@ export const PatientProfileView: React.FC<Props> = ({
   const visitAttachments = attachments.filter(
     (a) => !selectedVisit || a.visitId === selectedVisit.id || !a.visitId
   );
+  const visitPayments = allPayments.filter((p) => p.visitId === selectedVisit?.id);
 
   return (
     <div className="space-y-5">
-      {/* DIV 1: Patient Information Card (Create / Update directly on page) */}
-      <form
-        onSubmit={handleSavePatient}
-        className="bg-surface border border-border p-5 space-y-4"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
-          <div className="flex items-center gap-3">
+      {/* DIV 1: Compact 1-Row Summary Strip (returning) OR Full Editable Form (new / editing) */}
+      {!isNew && !editingInfo && patient ? (
+        <div className="bg-surface border border-border px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={onBack}
-              className="p-1.5 border border-border text-slate-600 hover:bg-surface-subtle transition cursor-pointer"
+              className="p-1.5 border border-border text-slate-600 hover:bg-surface-subtle transition cursor-pointer shrink-0"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
-            <div>
-              <div className="flex items-center gap-2.5">
-                <h2 className="text-base font-extrabold text-foreground">
-                  {isNew ? t.addPatient : patient?.fullName ?? fullName}
-                </h2>
-                {!isNew && ageLabel && (
-                  <span className="px-2 py-0.5 text-[11px] font-semibold bg-primary-soft text-primary border border-primary-border">
-                    {ageLabel}
-                    {patient?.isBirthYearEstimated ? ` (${t.estimatedAge})` : ""}
-                  </span>
-                )}
-              </div>
-              <p className="text-[11px] text-muted">
-                {isNew
-                  ? "Renseignez les informations du patient puis enregistrez"
-                  : "Informations du dossier patient"}
-              </p>
-            </div>
+            <h2 className="text-base font-extrabold text-foreground">{patient.fullName}</h2>
+            {ageLabel && (
+              <span className="px-2 py-0.5 text-[11px] font-semibold bg-primary-soft text-primary border border-primary-border">
+                {ageLabel}
+                {patient.isBirthYearEstimated ? ` (${t.estimatedAge})` : ""}
+              </span>
+            )}
+            {patient.phone && (
+              <span className="text-xs text-slate-600">• {patient.phone}</span>
+            )}
+            {patient.address && (
+              <span className="text-xs text-muted">• {patient.address}</span>
+            )}
+            {patient.notes && (
+              <span className="text-xs text-amber-700 truncate max-w-xs">
+                • ⚠ {patient.notes}
+              </span>
+            )}
           </div>
 
           <button
-            type="submit"
-            disabled={createPatient.isPending || updatePatient.isPending}
-            className="inline-flex items-center gap-1.5 px-4 py-2 bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary-hover disabled:opacity-50 transition cursor-pointer"
+            type="button"
+            onClick={() => setEditingInfo(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-border bg-surface text-xs font-semibold text-slate-700 hover:bg-surface-subtle cursor-pointer"
           >
-            <Save className="w-3.5 h-3.5" />
-            {isNew ? t.save : "Mettre à jour"}
+            <Edit3 className="w-3.5 h-3.5" />
+            Modifier
           </button>
         </div>
+      ) : (
+        <form
+          onSubmit={handleSavePatient}
+          className="bg-surface border border-border p-5 space-y-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={onBack}
+                className="p-1.5 border border-border text-slate-600 hover:bg-surface-subtle transition cursor-pointer"
+              >
+                <ArrowLeft className="w-4 h-4" />
+              </button>
+              <div>
+                <div className="flex items-center gap-2.5">
+                  <h2 className="text-base font-extrabold text-foreground">
+                    {isNew ? t.addPatient : patient?.fullName ?? fullName}
+                  </h2>
+                  {!isNew && ageLabel && (
+                    <span className="px-2 py-0.5 text-[11px] font-semibold bg-primary-soft text-primary border border-primary-border">
+                      {ageLabel}
+                      {patient?.isBirthYearEstimated ? ` (${t.estimatedAge})` : ""}
+                    </span>
+                  )}
+                </div>
+                <p className="text-[11px] text-muted">
+                  {isNew
+                    ? "Renseignez les informations du patient puis enregistrez"
+                    : "Informations du dossier patient"}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {!isNew && (
+                <button
+                  type="button"
+                  onClick={() => setEditingInfo(false)}
+                  className="px-3.5 py-2 border border-border text-xs font-semibold text-slate-600 hover:bg-surface-subtle cursor-pointer"
+                >
+                  {t.cancel}
+                </button>
+              )}
+              <button
+                type="submit"
+                disabled={createPatient.isPending || updatePatient.isPending}
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary-hover disabled:opacity-50 transition cursor-pointer"
+              >
+                <Save className="w-3.5 h-3.5" />
+                {isNew ? t.save : "Mettre à jour"}
+              </button>
+            </div>
+          </div>
 
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5">
           {/* Full Name */}
@@ -634,7 +738,8 @@ export const PatientProfileView: React.FC<Props> = ({
             />
           </div>
         </div>
-      </form>
+        </form>
+      )}
 
       {/* DIV 2: Visit Bar — only shows Nouvelle visite until a visit is opened */}
       <div className="bg-surface border border-border px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
@@ -683,6 +788,15 @@ export const PatientProfileView: React.FC<Props> = ({
                 onChange={handleUploadAttachment}
               />
             </label>
+
+            <button
+              type="button"
+              onClick={() => setShowPayForm((v) => !v)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-primary-soft text-primary border border-primary-border text-xs font-semibold hover:bg-primary/10 transition cursor-pointer"
+            >
+              <DollarSign className="w-4 h-4" />
+              Paiement (DA)
+            </button>
           </div>
         ) : (
           <p className="text-xs font-semibold text-muted">
@@ -1059,6 +1173,109 @@ export const PatientProfileView: React.FC<Props> = ({
             </form>
           )}
 
+          {/* Add Payment Form */}
+          {showPayForm && (
+            <form
+              ref={payFormRef}
+              onSubmit={handleAddVisitPayment}
+              className="animate-view-in bg-surface border border-primary-border p-5 space-y-3"
+            >
+              <h4 className="text-sm font-bold text-foreground">Enregistrer un paiement (DA)</h4>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <input
+                    type="number"
+                    min={1}
+                    value={payAmount}
+                    onChange={(e) => {
+                      setPayAmount(e.target.value);
+                      if (payError) setPayError("");
+                    }}
+                    placeholder="Montant (ex: 2500)"
+                    className={`w-full px-3 py-2 border text-sm ${
+                      payError ? "border-rose-500 bg-rose-50/40" : "border-border"
+                    }`}
+                  />
+                  {payError && (
+                    <p className="text-[11px] font-medium text-rose-600 mt-1">{payError}</p>
+                  )}
+                </div>
+                <select
+                  value={payMethod}
+                  onChange={(e) => setPayMethod(e.target.value)}
+                  className="px-3 py-2 border border-border text-sm bg-surface h-fit"
+                >
+                  <option value="Espèces">Espèces</option>
+                  <option value="Carte De Crédit">Carte De Crédit</option>
+                </select>
+                <select
+                  value={payKind}
+                  onChange={(e) => setPayKind(e.target.value as "income" | "refund")}
+                  className="px-3 py-2 border border-border text-sm bg-surface h-fit"
+                >
+                  <option value="income">Encaissement (+)</option>
+                  <option value="refund">Remboursement (-)</option>
+                </select>
+              </div>
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowPayForm(false)}
+                  className="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-surface-subtle cursor-pointer"
+                >
+                  {t.cancel}
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-1.5 bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary-hover cursor-pointer"
+                >
+                  {t.save}
+                </button>
+              </div>
+            </form>
+          )}
+
+          {/* Visit Payments List */}
+          {visitPayments.length > 0 && (
+            <div className="bg-surface border border-border p-5 space-y-2.5">
+              <h4 className="text-sm font-bold text-foreground">Paiements de la visite</h4>
+              {visitPayments.map((pay) => (
+                <div
+                  key={pay.id}
+                  className="p-3 bg-canvas border border-border flex items-center justify-between gap-3 text-xs"
+                >
+                  <div>
+                    <span className="font-bold text-foreground">{pay.method}</span>
+                    <span className="text-muted ms-2">({pay.paymentDate})</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`font-bold tabular-nums ${
+                        pay.amountDa >= 0 ? "text-emerald-600" : "text-amber-600"
+                      }`}
+                    >
+                      {pay.amountDa >= 0 ? "+" : ""}
+                      {pay.amountDa} DA
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setConfirmTarget({
+                          kind: "payment",
+                          id: pay.id,
+                          label: `${pay.amountDa} DA`,
+                        })
+                      }
+                      className="p-1 border border-border bg-surface text-danger hover:bg-danger-soft cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
           {/* Procedures List */}
           {visitProcedures.length > 0 && (
             <div className="bg-surface border border-border p-5 space-y-3">
@@ -1362,6 +1579,8 @@ export const PatientProfileView: React.FC<Props> = ({
             ? "Supprimer l'acte"
             : confirmTarget?.kind === "prescription"
             ? "Supprimer l'ordonnance"
+            : confirmTarget?.kind === "payment"
+            ? "Supprimer le paiement"
             : "Supprimer la pièce jointe"
         }
         message={`Êtes-vous sûr de vouloir supprimer « ${confirmTarget?.label ?? ""} » ? Cette action est irréversible.`}

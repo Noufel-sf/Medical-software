@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   CalendarDays,
   ChevronRight,
+  DollarSign,
   Edit3,
   Eye,
   Globe,
@@ -31,14 +32,16 @@ import { TbibLogo } from "./components/TbibLogo";
 import { ToastContainer } from "./components/Toast";
 import { WelcomeWizard } from "./components/WelcomeWizard";
 import {
-  useCreateVisit,
+  useCreatePayment,
   useDashboardStats,
   useDeletePatient,
+  useDeletePayment,
   useDeletePrescription,
   useDeleteProcedure,
   useDeleteVisit,
   useDoctorProfile,
   usePatients,
+  usePayments,
   usePrescriptions,
   useProcedures,
   useUpdateDoctorProfile,
@@ -46,7 +49,7 @@ import {
 } from "./hooks/useTbibQueries";
 import { translations } from "./i18n";
 import { useAppStore, type NavTab } from "./store/useAppStore";
-import type { Language } from "./types";
+import type { Language, PaymentKind } from "./types";
 
 export function App() {
   // Zustand client state
@@ -58,7 +61,6 @@ export function App() {
     sidebarOpen,
     onboardingCompleted,
     printRx,
-    quickVisitOpen,
     toasts,
     setTab,
     setMonths,
@@ -67,7 +69,6 @@ export function App() {
     closePatient,
     toggleSidebar,
     setPrintRx,
-    setQuickVisitOpen,
     closeAllModals,
     notify,
     dismissToast,
@@ -76,14 +77,19 @@ export function App() {
   // Ephemeral input states
   const [searchQuery, setSearchQuery] = useState("");
   const [searchFocused, setSearchFocused] = useState(false);
-  const [quickVisitPatientId, setQuickVisitPatientId] = useState("");
-  const [quickVisitDate, setQuickVisitDate] = useState(() => new Date().toISOString().slice(0, 10));
-  const [quickVisitNote, setQuickVisitNote] = useState("");
+  const [langMenuOpen, setLangMenuOpen] = useState(false);
+  const [showAddPayment, setShowAddPayment] = useState(false);
+  const [payTitle, setPayTitle] = useState("");
+  const [payAmount, setPayAmount] = useState("");
+  const [payKind, setPayKind] = useState<PaymentKind>("income");
+  const [payMethod, setPayMethod] = useState("Espèces");
+  const [payError, setPayError] = useState("");
   const [confirmDelete, setConfirmDelete] = useState<
     | { kind: "patient"; id: string; label: string }
     | { kind: "visit"; id: string; label: string }
     | { kind: "procedure"; id: string; label: string }
     | { kind: "prescription"; id: string; label: string }
+    | { kind: "payment"; id: string; label: string }
     | null
   >(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -96,12 +102,14 @@ export function App() {
   const { data: visits = [] } = useVisits();
   const { data: procedures = [] } = useProcedures();
   const { data: prescriptions = [] } = usePrescriptions();
+  const { data: payments = [] } = usePayments();
 
   const deletePatient = useDeletePatient();
   const deleteVisit = useDeleteVisit();
   const deleteProcedure = useDeleteProcedure();
   const deletePrescription = useDeletePrescription();
-  const createVisit = useCreateVisit();
+  const createPayment = useCreatePayment();
+  const deletePayment = useDeletePayment();
   const updateProfile = useUpdateDoctorProfile();
 
   const lang: Language = profile?.language ?? "fr";
@@ -134,23 +142,31 @@ export function App() {
   };
 
   const handleQuickLang = async (nextLang: Language) => {
+    setLangMenuOpen(false);
     if (!profile) return;
     await updateProfile.mutateAsync({ ...profile, language: nextLang });
     notify("info", `Langue: ${nextLang.toUpperCase()}`);
   };
 
-  const handleQuickVisitSubmit = async (e: React.FormEvent) => {
+  const handleAddPaymentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!quickVisitPatientId) return;
-    const created = await createVisit.mutateAsync({
-      patientId: quickVisitPatientId,
-      visitDate: quickVisitDate,
-      note: quickVisitNote,
+    const num = Number(payAmount);
+    if (!payTitle.trim() || !payAmount.trim() || Number.isNaN(num) || num <= 0) {
+      setPayError("Renseignez un libellé et un montant valide (> 0 DA).");
+      return;
+    }
+    setPayError("");
+    const signed = payKind === "income" ? Math.round(num) : -Math.round(num);
+    await createPayment.mutateAsync({
+      title: payTitle.trim(),
+      amountDa: signed,
+      kind: payKind,
+      method: payMethod,
     });
-    setQuickVisitOpen(false);
-    setQuickVisitNote("");
-    handleOpenPatient(created.patientId, created.id);
-    notify("success", "Nouvelle visite enregistrée.");
+    setPayTitle("");
+    setPayAmount("");
+    setShowAddPayment(false);
+    notify("success", "Paiement enregistré.");
   };
 
   const navItems: { id: NavTab; label: string; icon: React.ElementType }[] = [
@@ -159,6 +175,7 @@ export function App() {
     { id: "visits", label: t.visits, icon: CalendarDays },
     { id: "procedures", label: t.procedures, icon: Stethoscope },
     { id: "prescriptions", label: t.prescriptions, icon: Pill },
+    { id: "payments", label: t.payments, icon: DollarSign },
     { id: "backup", label: t.backup, icon: HardDriveDownload },
     { id: "settings", label: t.settings, icon: Settings },
   ];
@@ -349,19 +366,41 @@ export function App() {
               {t.addPatient}
             </button>
 
-            <div className="inline-flex items-center border border-slate-200 bg-slate-50 text-[11px] font-bold">
-              <Globe className="w-3.5 h-3.5 text-slate-500 mx-2" />
-              {(["fr", "ar", "en"] as Language[]).map((l) => (
-                <button
-                  key={l}
-                  onClick={() => handleQuickLang(l)}
-                  className={`px-2 py-1 uppercase transition cursor-pointer border-s border-slate-200 ${
-                    lang === l ? "bg-primary text-white" : "text-slate-600 hover:bg-white"
-                  }`}
-                >
-                  {l}
-                </button>
-              ))}
+            {/* Compact Single Globe Dropdown */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setLangMenuOpen((v) => !v)}
+                onBlur={() => setTimeout(() => setLangMenuOpen(false), 150)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 border border-border bg-surface text-xs font-bold text-slate-700 hover:bg-surface-subtle transition cursor-pointer uppercase"
+              >
+                <Globe className="w-3.5 h-3.5 text-slate-500" />
+                {lang}
+              </button>
+              {langMenuOpen && (
+                <div className="absolute end-0 mt-1 w-28 bg-surface border border-border shadow-lg z-40">
+                  {(
+                    [
+                      { code: "fr", label: "Français" },
+                      { code: "ar", label: "العربية" },
+                      { code: "en", label: "English" },
+                    ] as { code: Language; label: string }[]
+                  ).map((opt) => (
+                    <button
+                      key={opt.code}
+                      type="button"
+                      onMouseDown={() => handleQuickLang(opt.code)}
+                      className={`w-full text-start px-3 py-2 text-xs font-semibold border-b border-slate-100 last:border-none cursor-pointer ${
+                        lang === opt.code
+                          ? "bg-primary-soft text-primary"
+                          : "text-slate-700 hover:bg-slate-50"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </header>
@@ -379,9 +418,11 @@ export function App() {
           ) : tab === "dashboard" ? (
             <DashboardView
               stats={stats ?? null}
+              payments={payments}
               months={months}
               onChangeMonths={setMonths}
               onOpenPatient={handleOpenPatient}
+              onOpenPayments={() => setTab("payments")}
               t={t}
             />
           ) : tab === "patients" ? (
@@ -746,6 +787,174 @@ export function App() {
                 </table>
               )}
             </DataTableShell>
+          ) : tab === "payments" ? (
+            <div className="space-y-4">
+              <div className="flex items-center justify-end">
+                <button
+                  type="button"
+                  onClick={() => setShowAddPayment((v) => !v)}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary-hover cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  Nouveau paiement / dépense
+                </button>
+              </div>
+
+              {showAddPayment && (
+                <form
+                  onSubmit={handleAddPaymentSubmit}
+                  className="animate-view-in bg-surface border border-border p-5 space-y-3"
+                >
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                    <input
+                      type="text"
+                      value={payTitle}
+                      onChange={(e) => {
+                        setPayTitle(e.target.value);
+                        if (payError) setPayError("");
+                      }}
+                      placeholder="Libellé (ex: Fournitures, Consultation...)"
+                      className={`sm:col-span-2 px-3 py-2 border text-xs ${
+                        payError ? "border-rose-500 bg-rose-50/40" : "border-border"
+                      }`}
+                    />
+                    <input
+                      type="number"
+                      min={1}
+                      value={payAmount}
+                      onChange={(e) => {
+                        setPayAmount(e.target.value);
+                        if (payError) setPayError("");
+                      }}
+                      placeholder="Montant (DA)"
+                      className={`px-3 py-2 border text-xs ${
+                        payError ? "border-rose-500 bg-rose-50/40" : "border-border"
+                      }`}
+                    />
+                    <div className="flex gap-2">
+                      <select
+                        value={payKind}
+                        onChange={(e) => setPayKind(e.target.value as PaymentKind)}
+                        className="flex-1 px-2 py-2 border border-border text-xs bg-surface"
+                      >
+                        <option value="income">Encaissement (+)</option>
+                        <option value="expense">Dépense (-)</option>
+                        <option value="refund">Remboursement (-)</option>
+                      </select>
+                      <select
+                        value={payMethod}
+                        onChange={(e) => setPayMethod(e.target.value)}
+                        className="flex-1 px-2 py-2 border border-border text-xs bg-surface"
+                      >
+                        <option value="Espèces">Espèces</option>
+                        <option value="Carte De Crédit">Carte</option>
+                      </select>
+                    </div>
+                  </div>
+                  {payError && <p className="text-[11px] font-medium text-rose-600">{payError}</p>}
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowAddPayment(false)}
+                      className="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-surface-subtle cursor-pointer"
+                    >
+                      {t.cancel}
+                    </button>
+                    <button
+                      type="submit"
+                      className="px-4 py-1.5 bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary-hover cursor-pointer"
+                    >
+                      {t.save}
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              <DataTableShell
+                title={t.payments}
+                icon={<DollarSign className="w-4 h-4 text-primary" />}
+                items={payments}
+                exportFileName="tbib-payments"
+                filterOptions={[
+                  { value: "all", label: "Tous les paiements" },
+                  { value: "income", label: "Encaissements (+)" },
+                  { value: "expense", label: "Dépenses (-)" },
+                  { value: "refund", label: "Remboursements (-)" },
+                ]}
+                onFilter={(pay, f) => pay.kind === f}
+                sortOptions={[
+                  {
+                    value: "newest",
+                    label: "Plus récent",
+                    compare: (a, b) => b.paymentDate.localeCompare(a.paymentDate),
+                  },
+                  {
+                    value: "oldest",
+                    label: "Plus ancien",
+                    compare: (a, b) => a.paymentDate.localeCompare(b.paymentDate),
+                  },
+                ]}
+                exportColumns={[
+                  { header: "Libellé", value: (p) => p.title },
+                  { header: "Type", value: (p) => p.kind },
+                  { header: "Mode", value: (p) => p.method },
+                  { header: "Montant (DA)", value: (p) => p.amountDa },
+                  { header: "Date", value: (p) => p.paymentDate },
+                ]}
+              >
+                {(visiblePayments) => (
+                  <table className="w-full text-start border-collapse">
+                    <thead>
+                      <tr className="border-b border-border bg-slate-50/70 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                        <th className="py-3 px-4 text-start">Libellé</th>
+                        <th className="py-3 px-4 text-start">Mode</th>
+                        <th className="py-3 px-4 text-start">Date</th>
+                        <th className="py-3 px-4 text-start">Montant</th>
+                        <th className="py-3 px-4 text-end">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border text-xs">
+                      {visiblePayments.map((pay) => (
+                        <tr key={pay.id} className="hover:bg-slate-50 transition">
+                          <td className="py-3.5 px-4 font-bold text-foreground">{pay.title}</td>
+                          <td className="py-3.5 px-4 text-slate-600">{pay.method}</td>
+                          <td className="py-3.5 px-4 text-slate-600">{pay.paymentDate}</td>
+                          <td className="py-3.5 px-4">
+                            <span
+                              className={`font-bold tabular-nums ${
+                                pay.kind === "expense"
+                                  ? "text-rose-600"
+                                  : pay.kind === "refund"
+                                  ? "text-amber-600"
+                                  : "text-emerald-600"
+                              }`}
+                            >
+                              {pay.amountDa >= 0 ? "+" : ""}
+                              {pay.amountDa} DA
+                            </span>
+                          </td>
+                          <td className="py-3.5 px-4 text-end">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setConfirmDelete({
+                                  kind: "payment",
+                                  id: pay.id,
+                                  label: `${pay.title} (${pay.amountDa} DA)`,
+                                })
+                              }
+                              className="p-1.5 border border-border bg-surface text-danger hover:bg-danger-soft hover:border-danger-border cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </DataTableShell>
+            </div>
           ) : tab === "backup" && profile ? (
             <BackupSettingsView profile={profile} t={t} />
           ) : tab === "settings" && profile ? (
@@ -764,70 +973,6 @@ export function App() {
         />
       )}
 
-      {quickVisitOpen && (
-        <div
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) setQuickVisitOpen(false);
-          }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
-        >
-          <form
-            onSubmit={handleQuickVisitSubmit}
-            className="animate-modal-in bg-white border border-slate-200 w-full max-w-md p-6 space-y-4"
-          >
-            <h3 className="text-base font-bold text-slate-900">{t.newVisit}</h3>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Patient</label>
-              <select
-                value={quickVisitPatientId}
-                onChange={(e) => setQuickVisitPatientId(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-200 text-sm bg-white"
-              >
-                {patients.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.fullName}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">{t.visitDate}</label>
-              <input
-                type="date"
-                value={quickVisitDate}
-                onChange={(e) => setQuickVisitDate(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-200 text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">{t.visitNote}</label>
-              <textarea
-                rows={3}
-                value={quickVisitNote}
-                onChange={(e) => setQuickVisitNote(e.target.value)}
-                placeholder="Note clinique libre (optionnel)..."
-                className="w-full px-3 py-2 border border-slate-200 text-sm"
-              />
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setQuickVisitOpen(false)}
-                className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
-              >
-                {t.cancel}
-              </button>
-              <button
-                type="submit"
-                className="px-5 py-2 bg-primary text-white text-xs font-semibold hover:bg-primary-hover cursor-pointer"
-              >
-                {t.save}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
       <ConfirmModal
         open={confirmDelete !== null}
         title={
@@ -837,6 +982,8 @@ export function App() {
             ? "Supprimer la visite"
             : confirmDelete?.kind === "procedure"
             ? "Supprimer l'acte"
+            : confirmDelete?.kind === "payment"
+            ? "Supprimer le paiement"
             : "Supprimer l'ordonnance"
         }
         message={`Êtes-vous sûr de vouloir supprimer « ${confirmDelete?.label ?? ""} » ? Cette action est irréversible.`}
@@ -853,6 +1000,8 @@ export function App() {
             await deleteProcedure.mutateAsync(confirmDelete.id);
           } else if (confirmDelete.kind === "prescription") {
             await deletePrescription.mutateAsync(confirmDelete.id);
+          } else if (confirmDelete.kind === "payment") {
+            await deletePayment.mutateAsync(confirmDelete.id);
           }
           notify("info", `« ${confirmDelete.label} » supprimé.`);
           setConfirmDelete(null);

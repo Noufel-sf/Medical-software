@@ -199,3 +199,18 @@ pub struct BackupRecord {
     pub status: String,
     pub created_at: String,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Payment {
+    pub id: String,
+    pub patient_id: Option<String>,
+    pub patient_name: Option<String>,
+    pub visit_id: Option<String>,
+    pub title: String,
+    pub amount_da: i64,
+    pub kind: String,
+    pub method: String,
+    pub payment_date: String,
+    pub created_at: String,
+}

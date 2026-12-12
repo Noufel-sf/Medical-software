@@ -7,6 +7,8 @@ import type {
   DoctorProfile,
   MedicationItem,
   Patient,
+  Payment,
+  PaymentKind,
   Prescription,
   PrescriptionTemplate,
   Procedure,
@@ -32,6 +34,7 @@ interface LocalStore {
   attachments: Attachment[];
   attachmentData: Record<string, string>;
   backups: BackupRecord[];
+  payments?: Payment[];
 }
 
 function nowIso() {
@@ -214,6 +217,50 @@ function createInitialStore(): LocalStore {
     attachments: [],
     attachmentData: {},
     backups: [],
+    payments: [
+      {
+        id: "pay-1",
+        patientId: p1.id,
+        patientName: p1.fullName,
+        visitId: v1.id,
+        title: "Fibroscopy - Amine Khelifi",
+        amountDa: 12000,
+        kind: "income",
+        method: "Espèces",
+        paymentDate: d0,
+        createdAt: now,
+      },
+      {
+        id: "pay-2",
+        title: "Fournitures de bureau",
+        amountDa: -8500,
+        kind: "expense",
+        method: "Espèces",
+        paymentDate: d0,
+        createdAt: now,
+      },
+      {
+        id: "pay-3",
+        patientId: p2.id,
+        patientName: p2.fullName,
+        visitId: v2.id,
+        title: "Consultation - Meriem Boudiaf",
+        amountDa: 7500,
+        kind: "income",
+        method: "Carte De Crédit",
+        paymentDate: d0,
+        createdAt: now,
+      },
+      {
+        id: "pay-4",
+        title: "Remboursement...",
+        amountDa: -4500,
+        kind: "refund",
+        method: "Espèces",
+        paymentDate: d0,
+        createdAt: now,
+      },
+    ],
   };
 }
 
@@ -748,5 +795,56 @@ export const tbibApi = {
   async restoreFromBackup(archivePath: string, passphrase?: string): Promise<void> {
     if (isTauriRuntime()) return invoke("restore_from_backup", { archivePath, passphrase });
     throw new Error("Restore from file is available in the Tauri desktop runtime.");
+  },
+
+  async listPayments(): Promise<Payment[]> {
+    if (isTauriRuntime()) return invoke("list_payments");
+    const s = loadStore();
+    if (!s.payments) {
+      s.payments = createInitialStore().payments;
+      saveStore(s);
+    }
+    const pMap = new Map(s.patients.map((p) => [p.id, p.fullName]));
+    return (s.payments ?? []).map((pay) => ({
+      ...pay,
+      patientName: pay.patientId ? pMap.get(pay.patientId) ?? pay.patientName : pay.patientName,
+    }));
+  },
+
+  async createPayment(input: {
+    patientId?: string | null;
+    visitId?: string | null;
+    title: string;
+    amountDa: number;
+    kind: PaymentKind;
+    method: string;
+    paymentDate?: string;
+  }): Promise<Payment> {
+    if (isTauriRuntime()) return invoke("create_payment", input);
+    const s = loadStore();
+    if (!s.payments) s.payments = [];
+    const p = input.patientId ? s.patients.find((x) => x.id === input.patientId) : undefined;
+    const pay: Payment = {
+      id: uid(),
+      patientId: input.patientId ?? null,
+      patientName: p?.fullName ?? null,
+      visitId: input.visitId ?? null,
+      title: input.title,
+      amountDa: input.amountDa,
+      kind: input.kind,
+      method: input.method,
+      paymentDate: input.paymentDate || todayYmd(),
+      createdAt: nowIso(),
+    };
+    s.payments.unshift(pay);
+    saveStore(s);
+    return pay;
+  },
+
+  async deletePayment(id: string): Promise<void> {
+    if (isTauriRuntime()) return invoke("delete_payment", { id });
+    const s = loadStore();
+    s.payments = (s.payments ?? []).filter((p) => p.id !== id);
+    saveStore(s);
   },
 };

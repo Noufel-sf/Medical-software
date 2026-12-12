@@ -162,3 +162,18 @@ export interface BackupRecord {
   status: string;
   createdAt: string;
 }
+
+export type PaymentKind = "income" | "expense" | "refund";
+
+export interface Payment {
+  id: string;
+  patientId?: string | null;
+  patientName?: string | null;
+  visitId?: string | null;
+  title: string;
+  amountDa: number;
+  kind: PaymentKind;
+  method: string;
+  paymentDate: string;
+  createdAt: string;
+}

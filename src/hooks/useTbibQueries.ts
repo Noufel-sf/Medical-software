@@ -4,6 +4,7 @@ import type {
   CreatePatientInput,
   DoctorProfile,
   MedicationItem,
+  PaymentKind,
   UpdatePatientInput,
 } from "../types";
 
@@ -19,6 +20,7 @@ export const tbibKeys = {
   procedureTypes: ["procedureTypes"] as const,
   templates: ["templates"] as const,
   backups: ["backups"] as const,
+  payments: ["payments"] as const,
 };
 
 export function useDoctorProfile() {
@@ -256,5 +258,40 @@ export function useDeleteAttachment() {
   return useMutation({
     mutationFn: (id: string) => tbibApi.deleteAttachment(id),
     onSuccess: invalidate,
+  });
+}
+
+export function usePayments() {
+  return useQuery({
+    queryKey: tbibKeys.payments,
+    queryFn: () => tbibApi.listPayments(),
+  });
+}
+
+export function useCreatePayment() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: {
+      patientId?: string | null;
+      visitId?: string | null;
+      title: string;
+      amountDa: number;
+      kind: PaymentKind;
+      method: string;
+      paymentDate?: string;
+    }) => tbibApi.createPayment(input),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: tbibKeys.payments });
+    },
+  });
+}
+
+export function useDeletePayment() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => tbibApi.deletePayment(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: tbibKeys.payments });
+    },
   });
 }

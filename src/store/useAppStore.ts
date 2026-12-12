@@ -8,6 +8,7 @@ export type NavTab =
   | "visits"
   | "procedures"
   | "prescriptions"
+  | "payments"
   | "backup"
   | "settings";
 
@@ -20,7 +21,6 @@ interface AppStoreState {
   onboardingCompleted: boolean;
 
   printRx: Prescription | null;
-  quickVisitOpen: boolean;
 
   toasts: ToastItem[];
 
@@ -34,7 +34,6 @@ interface AppStoreState {
   reopenOnboarding: () => void;
 
   setPrintRx: (rx: Prescription | null) => void;
-  setQuickVisitOpen: (open: boolean) => void;
   closeAllModals: () => void;
 
   notify: (kind: ToastKind, message: string) => void;
@@ -67,7 +66,6 @@ export const useAppStore = create<AppStoreState>((set) => ({
   onboardingCompleted: getInitialOnboarding(),
 
   printRx: null,
-  quickVisitOpen: false,
 
   toasts: [],
 
@@ -108,11 +106,9 @@ export const useAppStore = create<AppStoreState>((set) => ({
   },
 
   setPrintRx: (printRx) => set({ printRx }),
-  setQuickVisitOpen: (quickVisitOpen) => set({ quickVisitOpen }),
   closeAllModals: () =>
     set({
       printRx: null,
-      quickVisitOpen: false,
     }),
 
   notify: (kind, message) => {

@@ -1190,6 +1190,93 @@ fn create_encrypted_cloud_backup(
 }
 
 #[tauri::command]
+fn list_payments(state: State<AppState>) -> Result<Vec<Payment>, String> {
+    let conn = state.db.lock().map_err(|e| e.to_string())?;
+    let mut stmt = conn
+        .prepare(
+            "SELECT pay.id, pay.patient_id, p.full_name, pay.visit_id, pay.title, pay.amount_da,
+                    pay.kind, pay.method, pay.payment_date, pay.created_at
+             FROM payments pay
+             LEFT JOIN patients p ON p.id = pay.patient_id
+             ORDER BY pay.payment_date DESC, pay.created_at DESC
+             LIMIT 300",
+        )
+        .map_err(|e| e.to_string())?;
+    let rows = stmt
+        .query_map([], |r| {
+            Ok(Payment {
+                id: r.get(0)?,
+                patient_id: r.get(1)?,
+                patient_name: r.get(2)?,
+                visit_id: r.get(3)?,
+                title: r.get(4)?,
+                amount_da: r.get(5)?,
+                kind: r.get(6)?,
+                method: r.get(7)?,
+                payment_date: r.get(8)?,
+                created_at: r.get(9)?,
+            })
+        })
+        .map_err(|e| e.to_string())?;
+    Ok(rows.filter_map(|r| r.ok()).collect())
+}
+
+#[tauri::command]
+fn create_payment(
+    state: State<AppState>,
+    patient_id: Option<String>,
+    visit_id: Option<String>,
+    title: String,
+    amount_da: i64,
+    kind: String,
+    method: String,
+    payment_date: Option<String>,
+) -> Result<Payment, String> {
+    let id = Uuid::new_v4().to_string();
+    let now = now_iso();
+    let pdate = payment_date
+        .filter(|s| !s.trim().is_empty())
+        .unwrap_or_else(today_ymd);
+    let conn = state.db.lock().map_err(|e| e.to_string())?;
+    conn.execute(
+        "INSERT INTO payments (id, patient_id, visit_id, title, amount_da, kind, method, payment_date, created_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+        params![id, patient_id, visit_id, title, amount_da, kind, method, pdate, now],
+    )
+    .map_err(|e| e.to_string())?;
+    let patient_name = if let Some(pid) = &patient_id {
+        conn.query_row(
+            "SELECT full_name FROM patients WHERE id = ?1",
+            params![pid],
+            |r| r.get(0),
+        )
+        .ok()
+    } else {
+        None
+    };
+    Ok(Payment {
+        id,
+        patient_id,
+        patient_name,
+        visit_id,
+        title,
+        amount_da,
+        kind,
+        method,
+        payment_date: pdate,
+        created_at: now,
+    })
+}
+
+#[tauri::command]
+fn delete_payment(state: State<AppState>, id: String) -> Result<(), String> {
+    let conn = state.db.lock().map_err(|e| e.to_string())?;
+    conn.execute("DELETE FROM payments WHERE id = ?1", params![id])
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[tauri::command]
 fn restore_from_backup(
     state: State<AppState>,
     archive_path: String,
@@ -1338,6 +1425,9 @@ pub fn run() {
             create_local_backup,
             create_encrypted_cloud_backup,
             restore_from_backup,
+            list_payments,
+            create_payment,
+            delete_payment,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

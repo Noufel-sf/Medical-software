@@ -127,6 +127,20 @@ pub fn init_db(db_path: &PathBuf) -> Result<Connection> {
             status TEXT NOT NULL,
             created_at TEXT NOT NULL
         );
+
+        CREATE TABLE IF NOT EXISTS payments (
+            id TEXT PRIMARY KEY,
+            patient_id TEXT REFERENCES patients(id) ON DELETE SET NULL,
+            visit_id TEXT REFERENCES visits(id) ON DELETE SET NULL,
+            title TEXT NOT NULL,
+            amount_da INTEGER NOT NULL,
+            kind TEXT NOT NULL DEFAULT 'income',
+            method TEXT NOT NULL DEFAULT 'Espèces',
+            payment_date TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_payments_date ON payments(payment_date);
         ",
     )?;
 
