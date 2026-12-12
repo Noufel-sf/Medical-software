@@ -229,8 +229,23 @@ export function App() {
             </nav>
           </div>
 
-          <div className="p-3 border-t border-slate-200">
-            <div className="px-3 py-2.5 bg-slate-50 border border-slate-200">
+          <div className="p-3 border-t border-slate-200 space-y-2.5">
+            {profile && (
+              <button
+                type="button"
+                onClick={() => setTab("settings")}
+                className="w-full flex items-center gap-2.5 p-2 border border-border bg-canvas hover:bg-primary-soft hover:border-primary-border transition cursor-pointer text-start"
+              >
+                <span className="w-8 h-8 rounded-full bg-primary text-primary-foreground text-xs font-bold flex items-center justify-center shrink-0">
+                  {getInitials(profile.doctorName)}
+                </span>
+                <div className="min-w-0 leading-tight">
+                  <p className="text-xs font-bold text-slate-900 truncate">{profile.doctorName}</p>
+                  <p className="text-[10px] text-slate-500 truncate">{profile.specialty}</p>
+                </div>
+              </button>
+            )}
+            <div className="px-3 py-2 bg-slate-50 border border-slate-200">
               <p className="text-[11px] font-bold text-slate-800">{t.offlineReady}</p>
               <p className="text-[10px] text-slate-500 mt-0.5">{t.cloudBackupReady}</p>
             </div>
@@ -333,23 +348,6 @@ export function App() {
                 </button>
               ))}
             </div>
-
-            {profile && (
-              <button
-                onClick={() => setTab("settings")}
-                className="hidden md:flex items-center gap-2 ps-2 border-s border-slate-200 cursor-pointer"
-              >
-                <span className="w-7 h-7 rounded-full bg-primary text-white text-[11px] font-bold flex items-center justify-center">
-                  {getInitials(profile.doctorName)}
-                </span>
-                <div className="text-start leading-tight">
-                  <p className="text-xs font-bold text-slate-900">{profile.doctorName}</p>
-                  <p className="text-[10px] text-slate-500 truncate max-w-[120px]">
-                    {profile.specialty}
-                  </p>
-                </div>
-              </button>
-            )}
           </div>
         </header>
 
