@@ -24,6 +24,8 @@ export const BackupSettingsView: React.FC<Props> = ({ profile, t }) => {
   const [restorePath, setRestorePath] = useState("");
   const [restorePass, setRestorePass] = useState("");
   const [statusMsg, setStatusMsg] = useState("");
+  const [passError, setPassError] = useState("");
+  const [restoreError, setRestoreError] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -71,6 +73,11 @@ export const BackupSettingsView: React.FC<Props> = ({ profile, t }) => {
 
   const handleEncryptedBackup = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (passphrase.trim().length < 6) {
+      setPassError("La phrase secrète doit contenir au moins 6 caractères.");
+      return;
+    }
+    setPassError("");
     setBusy(true);
     setStatusMsg("");
     try {
@@ -89,7 +96,11 @@ export const BackupSettingsView: React.FC<Props> = ({ profile, t }) => {
 
   const handleRestore = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!restorePath.trim()) return;
+    if (!restorePath.trim()) {
+      setRestoreError("Veuillez saisir le chemin du fichier .zip ou .tbib.enc.");
+      return;
+    }
+    setRestoreError("");
     setBusy(true);
     setStatusMsg("");
     try {
@@ -195,15 +206,21 @@ export const BackupSettingsView: React.FC<Props> = ({ profile, t }) => {
             <input
               type="password"
               value={passphrase}
-              onChange={(e) => setPassphrase(e.target.value)}
+              onChange={(e) => {
+                setPassphrase(e.target.value);
+                if (passError) setPassError("");
+              }}
               placeholder="••••••••"
-              className="w-full px-3.5 py-2.5 rounded-none border border-slate-200 text-sm"
+              className={`w-full px-3.5 py-2.5 rounded-none border text-sm ${
+                passError ? "border-rose-500 bg-rose-50/40" : "border-slate-200"
+              }`}
             />
+            {passError && <p className="text-[11px] font-medium text-rose-600 mt-1">{passError}</p>}
           </div>
 
           <button
             type="submit"
-            disabled={busy || passphrase.length < 6}
+            disabled={busy}
             className="w-full py-2.5 rounded-none bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 disabled:opacity-50 transition cursor-pointer inline-flex items-center justify-center gap-2"
           >
             <Lock className="w-4 h-4" />
@@ -222,24 +239,34 @@ export const BackupSettingsView: React.FC<Props> = ({ profile, t }) => {
           <h3 className="text-sm font-bold text-slate-900">{t.restoreBackup}</h3>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <input
-            type="text"
-            value={restorePath}
-            onChange={(e) => setRestorePath(e.target.value)}
-            placeholder="Chemin du fichier .zip ou .tbib.enc"
-            className="md:col-span-2 px-3.5 py-2 rounded-none border border-slate-200 text-sm"
-          />
+          <div className="md:col-span-2">
+            <input
+              type="text"
+              value={restorePath}
+              onChange={(e) => {
+                setRestorePath(e.target.value);
+                if (restoreError) setRestoreError("");
+              }}
+              placeholder="Chemin du fichier .zip ou .tbib.enc"
+              className={`w-full px-3.5 py-2 rounded-none border text-sm ${
+                restoreError ? "border-rose-500 bg-rose-50/40" : "border-slate-200"
+              }`}
+            />
+            {restoreError && (
+              <p className="text-[11px] font-medium text-rose-600 mt-1">{restoreError}</p>
+            )}
+          </div>
           <input
             type="password"
             value={restorePass}
             onChange={(e) => setRestorePass(e.target.value)}
             placeholder="Phrase secrète (si .tbib.enc)"
-            className="px-3.5 py-2 rounded-none border border-slate-200 text-sm"
+            className="px-3.5 py-2 rounded-none border border-slate-200 text-sm h-fit"
           />
         </div>
         <button
           type="submit"
-          disabled={busy || !restorePath.trim()}
+          disabled={busy}
           className="px-5 py-2 rounded-none border border-slate-300 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
         >
           {t.restoreBackup}

@@ -1,6 +1,12 @@
 import React, { useState } from "react";
 import { X } from "lucide-react";
 import type { CreatePatientInput, Patient } from "../types";
+import {
+  validateAge,
+  validateAlgerianPhone,
+  validateBirthDate,
+  validateRequired,
+} from "../utils/validation";
 
 interface Props {
   initial?: Patient | null;
@@ -26,13 +32,31 @@ export const PatientModal: React.FC<Props> = ({ initial, t, onSave, onClose }) =
   const [notes, setNotes] = useState(initial?.notes ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  const validateForm = (): boolean => {
+    const errs: Record<string, string> = {};
+    const nameErr = validateRequired(fullName, t.fullName, 2);
+    if (nameErr) errs.fullName = nameErr;
+
+    if (ageMode === "age") {
+      const ageErr = validateAge(age);
+      if (ageErr) errs.age = ageErr;
+    } else {
+      const dobErr = validateBirthDate(birthDate);
+      if (dobErr) errs.birthDate = dobErr;
+    }
+
+    const phoneErr = validateAlgerianPhone(phone, false);
+    if (phoneErr) errs.phone = phoneErr;
+
+    setFieldErrors(errs);
+    return Object.keys(errs).length === 0;
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!fullName.trim()) {
-      setError("Le nom complet est requis.");
-      return;
-    }
+    if (!validateForm()) return;
     setSaving(true);
     setError("");
     try {
@@ -89,10 +113,20 @@ export const PatientModal: React.FC<Props> = ({ initial, t, onSave, onClose }) =
                 type="text"
                 autoFocus
                 value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
+                onChange={(e) => {
+                  setFullName(e.target.value);
+                  if (fieldErrors.fullName) setFieldErrors((p) => ({ ...p, fullName: "" }));
+                }}
                 placeholder="Ex: Amine Khelifi"
-                className="w-full px-3 py-1.5 border border-slate-200 text-xs focus:outline-none focus:border-blue-500"
+                className={`w-full px-3 py-1.5 border text-xs focus:outline-none ${
+                  fieldErrors.fullName
+                    ? "border-rose-500 bg-rose-50/40 focus:border-rose-600"
+                    : "border-slate-200 focus:border-blue-500"
+                }`}
               />
+              {fieldErrors.fullName && (
+                <p className="text-[11px] font-medium text-rose-600 mt-1">{fieldErrors.fullName}</p>
+              )}
             </div>
 
             {/* Smart Age vs Exact Birthdate */}
@@ -124,29 +158,49 @@ export const PatientModal: React.FC<Props> = ({ initial, t, onSave, onClose }) =
               </div>
 
               {ageMode === "age" ? (
-                <div className="flex items-center gap-2.5">
-                  <input
-                    type="number"
-                    min={0}
-                    max={130}
-                    value={age}
-                    onChange={(e) => setAge(e.target.value)}
-                    placeholder="Ex: 34"
-                    className="w-24 px-2.5 py-1.5 border border-slate-200 bg-white text-xs focus:outline-none focus:border-blue-500"
-                  />
-                  <span className="text-[11px] text-slate-500">
-                    {age && !Number.isNaN(parseInt(age, 10))
-                      ? `→ ${t.estimatedAge}: ~${currentYear - parseInt(age, 10)}`
-                      : t.estimatedAge}
-                  </span>
+                <div>
+                  <div className="flex items-center gap-2.5">
+                    <input
+                      type="number"
+                      min={0}
+                      max={130}
+                      value={age}
+                      onChange={(e) => {
+                        setAge(e.target.value);
+                        if (fieldErrors.age) setFieldErrors((p) => ({ ...p, age: "" }));
+                      }}
+                      placeholder="Ex: 34"
+                      className={`w-24 px-2.5 py-1.5 border bg-white text-xs focus:outline-none ${
+                        fieldErrors.age ? "border-rose-500 bg-rose-50/40" : "border-slate-200 focus:border-blue-500"
+                      }`}
+                    />
+                    <span className="text-[11px] text-slate-500">
+                      {age && !Number.isNaN(parseInt(age, 10)) && !fieldErrors.age
+                        ? `→ ${t.estimatedAge}: ~${currentYear - parseInt(age, 10)}`
+                        : t.estimatedAge}
+                    </span>
+                  </div>
+                  {fieldErrors.age && (
+                    <p className="text-[11px] font-medium text-rose-600 mt-1">{fieldErrors.age}</p>
+                  )}
                 </div>
               ) : (
-                <input
-                  type="date"
-                  value={birthDate}
-                  onChange={(e) => setBirthDate(e.target.value)}
-                  className="w-full px-2.5 py-1.5 border border-slate-200 bg-white text-xs focus:outline-none focus:border-blue-500"
-                />
+                <div>
+                  <input
+                    type="date"
+                    value={birthDate}
+                    onChange={(e) => {
+                      setBirthDate(e.target.value);
+                      if (fieldErrors.birthDate) setFieldErrors((p) => ({ ...p, birthDate: "" }));
+                    }}
+                    className={`w-full px-2.5 py-1.5 border bg-white text-xs focus:outline-none ${
+                      fieldErrors.birthDate ? "border-rose-500 bg-rose-50/40" : "border-slate-200 focus:border-blue-500"
+                    }`}
+                  />
+                  {fieldErrors.birthDate && (
+                    <p className="text-[11px] font-medium text-rose-600 mt-1">{fieldErrors.birthDate}</p>
+                  )}
+                </div>
               )}
             </div>
 
@@ -172,10 +226,20 @@ export const PatientModal: React.FC<Props> = ({ initial, t, onSave, onClose }) =
                 <input
                   type="text"
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="0550 00 00 00"
-                  className="w-full px-2.5 py-1.5 border border-slate-200 text-xs focus:outline-none focus:border-blue-500"
+                  onChange={(e) => {
+                    setPhone(e.target.value);
+                    if (fieldErrors.phone) setFieldErrors((p) => ({ ...p, phone: "" }));
+                  }}
+                  placeholder="0550 12 34 56"
+                  className={`w-full px-2.5 py-1.5 border text-xs focus:outline-none ${
+                    fieldErrors.phone
+                      ? "border-rose-500 bg-rose-50/40 focus:border-rose-600"
+                      : "border-slate-200 focus:border-blue-500"
+                  }`}
                 />
+                {fieldErrors.phone && (
+                  <p className="text-[11px] font-medium text-rose-600 mt-1">{fieldErrors.phone}</p>
+                )}
               </div>
             </div>
 

@@ -100,6 +100,8 @@ export const PatientProfileView: React.FC<Props> = ({
     mimeType: string;
     dataBase64: string;
   } | null>(null);
+  const [rxError, setRxError] = useState("");
+  const [resultError, setResultError] = useState("");
   const [printRx, setPrintRx] = useState<Prescription | null>(null);
   const [previewAtt, setPreviewAtt] = useState<{ att: Attachment; dataUrl: string } | null>(null);
   const [noteSavedBadge, setNoteSavedBadge] = useState(false);
@@ -159,7 +161,12 @@ export const PatientProfileView: React.FC<Props> = ({
 
   const handleAddResult = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!resultModalProcId || (!resultText.trim() && !resultFile)) return;
+    if (!resultModalProcId) return;
+    if (!resultText.trim() && !resultFile) {
+      setResultError("Saisissez un résultat texte ou joignez un fichier PDF/image.");
+      return;
+    }
+    setResultError("");
     let attachmentId: string | null = null;
     if (resultFile) {
       const savedAtt = await saveAttachment.mutateAsync({
@@ -197,7 +204,15 @@ export const PatientProfileView: React.FC<Props> = ({
     e.preventDefault();
     if (!selectedVisit) return;
     const validMeds = rxMeds.filter((m) => m.name.trim() !== "");
-    if (validMeds.length === 0) return;
+    if (!rxTitle.trim()) {
+      setRxError("Le titre de l'ordonnance est requis.");
+      return;
+    }
+    if (validMeds.length === 0) {
+      setRxError("Ajoutez au moins un médicament avec son nom.");
+      return;
+    }
+    setRxError("");
     await createPrescription.mutateAsync({
       visitId: selectedVisit.id,
       patientId,
@@ -519,10 +534,16 @@ export const PatientProfileView: React.FC<Props> = ({
                   <input
                     type="text"
                     value={rxTitle}
-                    onChange={(e) => setRxTitle(e.target.value)}
-                    className="w-full px-3 py-2 rounded-none border border-slate-200 text-sm font-semibold"
+                    onChange={(e) => {
+                      setRxTitle(e.target.value);
+                      if (rxError) setRxError("");
+                    }}
+                    className={`w-full px-3 py-2 rounded-none border text-sm font-semibold ${
+                      rxError ? "border-rose-500 bg-rose-50/40" : "border-slate-200"
+                    }`}
                     placeholder="Titre de l'ordonnance"
                   />
+                  {rxError && <p className="text-[11px] font-medium text-rose-600">{rxError}</p>}
 
                   <div className="space-y-2">
                     {rxMeds.map((med, idx) => (
@@ -748,10 +769,16 @@ export const PatientProfileView: React.FC<Props> = ({
               rows={4}
               autoFocus
               value={resultText}
-              onChange={(e) => setResultText(e.target.value)}
+              onChange={(e) => {
+                setResultText(e.target.value);
+                if (resultError) setResultError("");
+              }}
               placeholder="Saisir le résultat (conservé dans l'historique sans écraser les précédents)..."
-              className="w-full px-3.5 py-2.5 rounded-none border border-slate-200 text-sm"
+              className={`w-full px-3.5 py-2.5 rounded-none border text-sm ${
+                resultError ? "border-rose-500 bg-rose-50/40" : "border-slate-200"
+              }`}
             />
+            {resultError && <p className="text-[11px] font-medium text-rose-600">{resultError}</p>}
             <div className="flex items-center justify-between gap-2">
               <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-none bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold hover:bg-slate-200/70 cursor-pointer">
                 <Paperclip className="w-3.5 h-3.5" />

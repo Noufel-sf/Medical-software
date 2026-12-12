@@ -15,6 +15,7 @@ import type {
   MedicationItem,
   PrescriptionTemplate,
 } from "../types";
+import { validateAlgerianPhone, validateRequired } from "../utils/validation";
 
 interface Props {
   profile: DoctorProfile;
@@ -40,6 +41,9 @@ export const SettingsView: React.FC<Props> = ({ profile, t }) => {
   const [tplNotes, setTplNotes] = useState("");
   const [tplIsDefault, setTplIsDefault] = useState(false);
   const [savedBanner, setSavedBanner] = useState(false);
+  const [profileErrors, setProfileErrors] = useState<Record<string, string>>({});
+  const [procError, setProcError] = useState("");
+  const [tplError, setTplError] = useState("");
 
   useEffect(() => {
     setForm(profile);
@@ -47,6 +51,14 @@ export const SettingsView: React.FC<Props> = ({ profile, t }) => {
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
+    const errs: Record<string, string> = {};
+    const docErr = validateRequired(form.doctorName, "Le nom du médecin", 2);
+    if (docErr) errs.doctorName = docErr;
+    const phoneErr = validateAlgerianPhone(form.phone, false);
+    if (phoneErr) errs.phone = phoneErr;
+    setProfileErrors(errs);
+    if (Object.keys(errs).length > 0) return;
+
     await updateProfile.mutateAsync(form);
     setSavedBanner(true);
     notify("success", "Profil clinique enregistré.");
@@ -63,7 +75,11 @@ export const SettingsView: React.FC<Props> = ({ profile, t }) => {
 
   const handleAddProcType = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newProcName.trim()) return;
+    if (!newProcName.trim()) {
+      setProcError("Le nom de l'acte est requis.");
+      return;
+    }
+    setProcError("");
     await tbibApi.saveProcedureType({
       name: newProcName.trim(),
       category: newProcCat.trim() || "Général",
@@ -78,12 +94,21 @@ export const SettingsView: React.FC<Props> = ({ profile, t }) => {
 
   const handleAddTemplate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!tplTitle.trim()) return;
+    const validMeds = tplMeds.filter((m) => m.name.trim() !== "");
+    if (!tplTitle.trim()) {
+      setTplError("Le nom du modèle est requis.");
+      return;
+    }
+    if (validMeds.length === 0) {
+      setTplError("Ajoutez au moins un médicament.");
+      return;
+    }
+    setTplError("");
     await tbibApi.savePrescriptionTemplate({
       id: editingTplId,
       title: tplTitle.trim(),
       specialtyTag: form.specialty,
-      medications: tplMeds.filter((m) => m.name.trim() !== ""),
+      medications: validMeds,
       notes: tplNotes.trim(),
       isDefault: tplIsDefault,
     });
@@ -162,13 +187,21 @@ export const SettingsView: React.FC<Props> = ({ profile, t }) => {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Nom du médecin</label>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">Nom du médecin *</label>
             <input
               type="text"
               value={form.doctorName}
-              onChange={(e) => setForm({ ...form, doctorName: e.target.value })}
-              className="w-full px-3.5 py-2 rounded-none border border-slate-200 text-sm"
+              onChange={(e) => {
+                setForm({ ...form, doctorName: e.target.value });
+                if (profileErrors.doctorName) setProfileErrors((p) => ({ ...p, doctorName: "" }));
+              }}
+              className={`w-full px-3.5 py-2 rounded-none border text-sm ${
+                profileErrors.doctorName ? "border-rose-500 bg-rose-50/40" : "border-slate-200"
+              }`}
             />
+            {profileErrors.doctorName && (
+              <p className="text-[11px] font-medium text-rose-600 mt-1">{profileErrors.doctorName}</p>
+            )}
           </div>
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">Spécialité</label>
@@ -193,9 +226,18 @@ export const SettingsView: React.FC<Props> = ({ profile, t }) => {
             <input
               type="text"
               value={form.phone}
-              onChange={(e) => setForm({ ...form, phone: e.target.value })}
-              className="w-full px-3.5 py-2 rounded-none border border-slate-200 text-sm"
+              onChange={(e) => {
+                setForm({ ...form, phone: e.target.value });
+                if (profileErrors.phone) setProfileErrors((p) => ({ ...p, phone: "" }));
+              }}
+              placeholder="0550 12 34 56"
+              className={`w-full px-3.5 py-2 rounded-none border text-sm ${
+                profileErrors.phone ? "border-rose-500 bg-rose-50/40" : "border-slate-200"
+              }`}
             />
+            {profileErrors.phone && (
+              <p className="text-[11px] font-medium text-rose-600 mt-1">{profileErrors.phone}</p>
+            )}
           </div>
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">{t.address}</label>
@@ -256,28 +298,36 @@ export const SettingsView: React.FC<Props> = ({ profile, t }) => {
       {/* Custom Procedure Types */}
       <div className="bg-white rounded-none border border-slate-200/90 p-6  space-y-4">
         <h3 className="text-base font-bold text-slate-900">{t.procedureTypes}</h3>
-        <form onSubmit={handleAddProcType} className="flex flex-wrap gap-2">
-          <input
-            type="text"
-            value={newProcName}
-            onChange={(e) => setNewProcName(e.target.value)}
-            placeholder="Ex: Fibroscopie, Extraction dentaire..."
-            className="flex-1 min-w-[200px] px-3.5 py-2 rounded-none border border-slate-200 text-sm"
-          />
-          <input
-            type="text"
-            value={newProcCat}
-            onChange={(e) => setNewProcCat(e.target.value)}
-            placeholder="Catégorie (ex: Dentaire)"
-            className="w-48 px-3.5 py-2 rounded-none border border-slate-200 text-sm"
-          />
-          <button
-            type="submit"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-none bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            Ajouter
-          </button>
+        <form onSubmit={handleAddProcType} className="space-y-1.5">
+          <div className="flex flex-wrap gap-2">
+            <input
+              type="text"
+              value={newProcName}
+              onChange={(e) => {
+                setNewProcName(e.target.value);
+                if (procError) setProcError("");
+              }}
+              placeholder="Ex: Fibroscopie, Extraction dentaire..."
+              className={`flex-1 min-w-[200px] px-3.5 py-2 rounded-none border text-sm ${
+                procError ? "border-rose-500 bg-rose-50/40" : "border-slate-200"
+              }`}
+            />
+            <input
+              type="text"
+              value={newProcCat}
+              onChange={(e) => setNewProcCat(e.target.value)}
+              placeholder="Catégorie (ex: Dentaire)"
+              className="w-48 px-3.5 py-2 rounded-none border border-slate-200 text-sm"
+            />
+            <button
+              type="submit"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-none bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              Ajouter
+            </button>
+          </div>
+          {procError && <p className="text-[11px] font-medium text-rose-600">{procError}</p>}
         </form>
 
         <div className="flex flex-wrap gap-2">
@@ -383,10 +433,16 @@ export const SettingsView: React.FC<Props> = ({ profile, t }) => {
           <input
             type="text"
             value={tplTitle}
-            onChange={(e) => setTplTitle(e.target.value)}
+            onChange={(e) => {
+              setTplTitle(e.target.value);
+              if (tplError) setTplError("");
+            }}
             placeholder="Nom du modèle (ex: Angine bactérienne)"
-            className="w-full px-3.5 py-2 rounded-none border border-slate-200 text-sm"
+            className={`w-full px-3.5 py-2 rounded-none border text-sm ${
+              tplError ? "border-rose-500 bg-rose-50/40" : "border-slate-200"
+            }`}
           />
+          {tplError && <p className="text-[11px] font-medium text-rose-600">{tplError}</p>}
           {tplMeds.map((m, idx) => (
             <div key={idx} className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               <input
