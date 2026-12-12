@@ -19,7 +19,7 @@
   font-family: "Cairo", "Manrope", system-ui, -apple-system, sans-serif;
 }
 
-/* Dentdz-inspired subtle scrollbar */
+/* Dentdz-inspired crisp scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -29,7 +29,6 @@
 }
 ::-webkit-scrollbar-thumb {
   background: #cbd5e1;
-  border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;

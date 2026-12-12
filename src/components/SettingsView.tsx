@@ -94,18 +94,41 @@ export const SettingsView: React.FC<Props> = ({ profile, t, onProfileUpdated }) 
 
   return (
     <div className="space-y-6">
+      {/* DentDz-style Clinic Header + Blue Plan Banner */}
+      <div className="bg-white border border-slate-200 p-5 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <div className="w-12 h-12 rounded-full bg-blue-600 text-white font-extrabold text-base flex items-center justify-center shrink-0">
+            {form.doctorName.slice(0, 2).toUpperCase()}
+          </div>
+          <div>
+            <h3 className="text-base font-bold text-slate-900">{form.doctorName}</h3>
+            <p className="text-xs text-slate-500">{form.specialty} • {form.clinicName}</p>
+          </div>
+        </div>
+        {savedBanner && (
+          <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1">
+            Enregistré ✓
+          </span>
+        )}
+      </div>
+
+      <div className="bg-blue-600 text-white p-5 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <p className="text-sm font-bold">{t.offlineReady}</p>
+          <p className="text-xs text-blue-100 mt-0.5">{t.cloudBackupReady} — SQLite local + AES-256-GCM</p>
+        </div>
+        <span className="bg-white text-blue-700 px-3.5 py-1.5 text-xs font-bold">
+          Actif
+        </span>
+      </div>
+
       {/* Doctor / Clinic Profile */}
       <form
         onSubmit={handleSaveProfile}
-        className="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-2xs space-y-4"
+        className="bg-white border border-slate-200 p-6  space-y-4"
       >
-        <div className="flex items-center justify-between">
-          <h3 className="text-base font-bold text-slate-900">Profil Médecin & En-tête d'impression</h3>
-          {savedBanner && (
-            <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full">
-              Enregistré ✓
-            </span>
-          )}
+        <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+          <h3 className="text-base font-bold text-slate-900">Détails de la Clinique & En-tête d'impression</h3>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -115,7 +138,7 @@ export const SettingsView: React.FC<Props> = ({ profile, t, onProfileUpdated }) 
               type="text"
               value={form.doctorName}
               onChange={(e) => setForm({ ...form, doctorName: e.target.value })}
-              className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm"
+              className="w-full px-3.5 py-2 rounded-none border border-slate-200 text-sm"
             />
           </div>
           <div>
@@ -124,7 +147,7 @@ export const SettingsView: React.FC<Props> = ({ profile, t, onProfileUpdated }) 
               type="text"
               value={form.specialty}
               onChange={(e) => setForm({ ...form, specialty: e.target.value })}
-              className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm"
+              className="w-full px-3.5 py-2 rounded-none border border-slate-200 text-sm"
             />
           </div>
           <div>
@@ -133,7 +156,7 @@ export const SettingsView: React.FC<Props> = ({ profile, t, onProfileUpdated }) 
               type="text"
               value={form.clinicName}
               onChange={(e) => setForm({ ...form, clinicName: e.target.value })}
-              className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm"
+              className="w-full px-3.5 py-2 rounded-none border border-slate-200 text-sm"
             />
           </div>
           <div>
@@ -142,7 +165,7 @@ export const SettingsView: React.FC<Props> = ({ profile, t, onProfileUpdated }) 
               type="text"
               value={form.phone}
               onChange={(e) => setForm({ ...form, phone: e.target.value })}
-              className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm"
+              className="w-full px-3.5 py-2 rounded-none border border-slate-200 text-sm"
             />
           </div>
           <div>
@@ -151,7 +174,7 @@ export const SettingsView: React.FC<Props> = ({ profile, t, onProfileUpdated }) 
               type="text"
               value={form.address}
               onChange={(e) => setForm({ ...form, address: e.target.value })}
-              className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm"
+              className="w-full px-3.5 py-2 rounded-none border border-slate-200 text-sm"
             />
           </div>
           <div>
@@ -159,7 +182,7 @@ export const SettingsView: React.FC<Props> = ({ profile, t, onProfileUpdated }) 
             <select
               value={form.language}
               onChange={(e) => setForm({ ...form, language: e.target.value as Language })}
-              className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white"
+              className="w-full px-3.5 py-2 rounded-none border border-slate-200 text-sm bg-white"
             >
               <option value="fr">Français (LTR)</option>
               <option value="ar">العربية (RTL)</option>
@@ -169,14 +192,14 @@ export const SettingsView: React.FC<Props> = ({ profile, t, onProfileUpdated }) 
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
-          <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
+          <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-none border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
             Logo du cabinet (optionnel)
             <input type="file" accept="image/*" className="hidden" onChange={handleLogoUpload} />
           </label>
 
           <button
             type="submit"
-            className="px-5 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 cursor-pointer"
+            className="px-5 py-2 rounded-none bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 cursor-pointer"
           >
             {t.save}
           </button>
@@ -184,7 +207,7 @@ export const SettingsView: React.FC<Props> = ({ profile, t, onProfileUpdated }) 
       </form>
 
       {/* Custom Procedure Types */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-2xs space-y-4">
+      <div className="bg-white rounded-none border border-slate-200/90 p-6  space-y-4">
         <h3 className="text-base font-bold text-slate-900">{t.procedureTypes}</h3>
         <form onSubmit={handleAddProcType} className="flex flex-wrap gap-2">
           <input
@@ -192,18 +215,18 @@ export const SettingsView: React.FC<Props> = ({ profile, t, onProfileUpdated }) 
             value={newProcName}
             onChange={(e) => setNewProcName(e.target.value)}
             placeholder="Ex: Fibroscopie, Extraction dentaire..."
-            className="flex-1 min-w-[200px] px-3.5 py-2 rounded-xl border border-slate-200 text-sm"
+            className="flex-1 min-w-[200px] px-3.5 py-2 rounded-none border border-slate-200 text-sm"
           />
           <input
             type="text"
             value={newProcCat}
             onChange={(e) => setNewProcCat(e.target.value)}
             placeholder="Catégorie (ex: Dentaire)"
-            className="w-48 px-3.5 py-2 rounded-xl border border-slate-200 text-sm"
+            className="w-48 px-3.5 py-2 rounded-none border border-slate-200 text-sm"
           />
           <button
             type="submit"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-none bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             Ajouter
@@ -214,7 +237,7 @@ export const SettingsView: React.FC<Props> = ({ profile, t, onProfileUpdated }) 
           {procTypes.map((pt) => (
             <div
               key={pt.id}
-              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs"
+              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-none bg-slate-50 border border-slate-200 text-xs"
             >
               <span className="font-semibold text-slate-800">{pt.name}</span>
               <span className="text-slate-400">({pt.category})</span>
@@ -233,14 +256,14 @@ export const SettingsView: React.FC<Props> = ({ profile, t, onProfileUpdated }) 
       </div>
 
       {/* Prescription Templates */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-2xs space-y-4">
+      <div className="bg-white rounded-none border border-slate-200/90 p-6  space-y-4">
         <h3 className="text-base font-bold text-slate-900">{t.templates}</h3>
 
         <div className="space-y-2">
           {templates.map((tpl) => (
             <div
               key={tpl.id}
-              className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3"
+              className="p-3.5 rounded-none bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3"
             >
               <div>
                 <p className="text-sm font-bold text-slate-900">{tpl.title}</p>
@@ -268,12 +291,12 @@ export const SettingsView: React.FC<Props> = ({ profile, t, onProfileUpdated }) 
             value={tplTitle}
             onChange={(e) => setTplTitle(e.target.value)}
             placeholder="Nom du modèle (ex: Angine bactérienne)"
-            className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm"
+            className="w-full px-3.5 py-2 rounded-none border border-slate-200 text-sm"
           />
           {tplMeds.map((m, idx) => (
             <div key={idx} className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               <input
-                className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs"
+                className="px-2.5 py-1.5 rounded-none border border-slate-200 text-xs"
                 placeholder="Médicament"
                 value={m.name}
                 onChange={(e) => {
@@ -283,7 +306,7 @@ export const SettingsView: React.FC<Props> = ({ profile, t, onProfileUpdated }) 
                 }}
               />
               <input
-                className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs"
+                className="px-2.5 py-1.5 rounded-none border border-slate-200 text-xs"
                 placeholder="Dosage"
                 value={m.dosage}
                 onChange={(e) => {
@@ -293,7 +316,7 @@ export const SettingsView: React.FC<Props> = ({ profile, t, onProfileUpdated }) 
                 }}
               />
               <input
-                className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs"
+                className="px-2.5 py-1.5 rounded-none border border-slate-200 text-xs"
                 placeholder="Fréquence"
                 value={m.frequency}
                 onChange={(e) => {
@@ -303,7 +326,7 @@ export const SettingsView: React.FC<Props> = ({ profile, t, onProfileUpdated }) 
                 }}
               />
               <input
-                className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs"
+                className="px-2.5 py-1.5 rounded-none border border-slate-200 text-xs"
                 placeholder="Durée"
                 value={m.duration}
                 onChange={(e) => {
@@ -329,7 +352,7 @@ export const SettingsView: React.FC<Props> = ({ profile, t, onProfileUpdated }) 
             </button>
             <button
               type="submit"
-              className="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 cursor-pointer"
+              className="px-4 py-2 rounded-none bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 cursor-pointer"
             >
               Enregistrer le modèle
             </button>

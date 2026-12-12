@@ -233,11 +233,11 @@ export const PatientProfileView: React.FC<Props> = ({
   return (
     <div className="space-y-6">
       {/* Patient Header */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white rounded-none border border-slate-200/90 p-5  flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           <button
             onClick={onBack}
-            className="p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 transition cursor-pointer"
+            className="p-2 rounded-none border border-slate-200 text-slate-600 hover:bg-slate-50 transition cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
           </button>
@@ -245,7 +245,7 @@ export const PatientProfileView: React.FC<Props> = ({
             <div className="flex items-center gap-2.5">
               <h2 className="text-xl font-extrabold text-slate-900">{patient.fullName}</h2>
               {ageLabel && (
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-100">
+                <span className="px-2.5 py-0.5 text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
                   {ageLabel}
                   {patient.isBirthYearEstimated ? ` (${t.estimatedAge})` : ""}
                 </span>
@@ -262,14 +262,14 @@ export const PatientProfileView: React.FC<Props> = ({
         <div className="flex items-center gap-2">
           <button
             onClick={() => onEditPatient(patient)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-none border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
           >
             <Edit3 className="w-3.5 h-3.5" />
             Modifier
           </button>
           <button
             onClick={handleNewVisit}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 transition cursor-pointer shadow-xs"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-none bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 transition cursor-pointer "
           >
             <Plus className="w-4 h-4" />
             {t.newVisit}
@@ -280,7 +280,7 @@ export const PatientProfileView: React.FC<Props> = ({
       {/* Main 2-column Timeline + Visit Workspace */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left: Visit Timeline */}
-        <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs space-y-3 h-fit">
+        <div className="lg:col-span-4 bg-white rounded-none border border-slate-200/90 p-5  space-y-3 h-fit">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold text-slate-900">{t.visits} ({visits.length})</h3>
           </div>
@@ -294,9 +294,9 @@ export const PatientProfileView: React.FC<Props> = ({
                   <button
                     key={v.id}
                     onClick={() => setSelectedVisitId(v.id)}
-                    className={`w-full text-start p-3.5 rounded-xl border transition cursor-pointer ${
+                    className={`w-full text-start p-3.5 rounded-none border transition cursor-pointer ${
                       active
-                        ? "border-blue-500 bg-blue-50/60 shadow-2xs"
+                        ? "border-blue-500 bg-blue-50/60 "
                         : "border-slate-100 hover:border-slate-200 hover:bg-slate-50"
                     }`}
                   >
@@ -322,11 +322,11 @@ export const PatientProfileView: React.FC<Props> = ({
         {/* Right: Active Visit Workspace */}
         <div className="lg:col-span-8 space-y-5">
           {!selectedVisit ? (
-            <div className="bg-white rounded-2xl border border-slate-200/90 p-10 text-center">
+            <div className="bg-white rounded-none border border-slate-200/90 p-10 text-center">
               <p className="text-sm text-slate-500 mb-4">{t.noVisitsYet}</p>
               <button
                 onClick={handleNewVisit}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 cursor-pointer"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-none bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 {t.newVisit}
@@ -335,7 +335,7 @@ export const PatientProfileView: React.FC<Props> = ({
           ) : (
             <>
               {/* Visit Date + Optional Note */}
-              <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs space-y-3">
+              <div className="bg-white rounded-none border border-slate-200/90 p-5  space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <label className="text-xs font-semibold text-slate-600">{t.visitDate}</label>
@@ -345,25 +345,25 @@ export const PatientProfileView: React.FC<Props> = ({
                       onChange={(e) =>
                         handleSaveVisitNote(selectedVisit, selectedVisit.note, e.target.value)
                       }
-                      className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800"
+                      className="px-3 py-1.5 rounded-none border border-slate-200 text-xs font-semibold text-slate-800"
                     />
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       onClick={() => setShowProcForm((v) => !v)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 text-xs font-semibold hover:bg-amber-100 transition cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-none bg-amber-50 text-amber-700 border border-amber-200 text-xs font-semibold hover:bg-amber-100 transition cursor-pointer"
                     >
                       <Stethoscope className="w-3.5 h-3.5" />
                       {t.addProcedure}
                     </button>
                     <button
                       onClick={() => setShowRxForm((v) => !v)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold hover:bg-emerald-100 transition cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-none bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold hover:bg-emerald-100 transition cursor-pointer"
                     >
                       <Pill className="w-3.5 h-3.5" />
                       {t.addPrescription}
                     </button>
-                    <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold hover:bg-slate-200/70 transition cursor-pointer">
+                    <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-none bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold hover:bg-slate-200/70 transition cursor-pointer">
                       <Paperclip className="w-3.5 h-3.5" />
                       {t.addAttachment}
                       <input
@@ -388,7 +388,7 @@ export const PatientProfileView: React.FC<Props> = ({
                       handleSaveVisitNote(selectedVisit, e.target.value, selectedVisit.visitDate)
                     }
                     placeholder="Notes cliniques libres (optionnel)..."
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                    className="w-full px-3.5 py-2.5 rounded-none border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                   />
                 </div>
               </div>
@@ -397,14 +397,14 @@ export const PatientProfileView: React.FC<Props> = ({
               {showProcForm && (
                 <form
                   onSubmit={handleAddProcedure}
-                  className="bg-white rounded-2xl border border-amber-200 p-5 shadow-2xs space-y-3"
+                  className="bg-white rounded-none border border-amber-200 p-5  space-y-3"
                 >
                   <h4 className="text-sm font-bold text-slate-900">{t.addProcedure}</h4>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <select
                       value={procTypeId}
                       onChange={(e) => setProcTypeId(e.target.value)}
-                      className="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white"
+                      className="px-3 py-2 rounded-none border border-slate-200 text-sm bg-white"
                     >
                       <option value="">-- Choisir un type --</option>
                       {procTypes.map((pt) => (
@@ -418,7 +418,7 @@ export const PatientProfileView: React.FC<Props> = ({
                       value={procCustomName}
                       onChange={(e) => setProcCustomName(e.target.value)}
                       placeholder="Ou nom personnalisé..."
-                      className="px-3 py-2 rounded-xl border border-slate-200 text-sm"
+                      className="px-3 py-2 rounded-none border border-slate-200 text-sm"
                     />
                   </div>
                   <textarea
@@ -426,19 +426,19 @@ export const PatientProfileView: React.FC<Props> = ({
                     value={procDetails}
                     onChange={(e) => setProcDetails(e.target.value)}
                     placeholder="Détails de l'acte / observation (optionnel)..."
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+                    className="w-full px-3.5 py-2.5 rounded-none border border-slate-200 text-sm"
                   />
                   <div className="flex justify-end gap-2">
                     <button
                       type="button"
                       onClick={() => setShowProcForm(false)}
-                      className="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
+                      className="px-3 py-1.5 rounded-none text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
                     >
                       {t.cancel}
                     </button>
                     <button
                       type="submit"
-                      className="px-4 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 cursor-pointer"
+                      className="px-4 py-1.5 rounded-none bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 cursor-pointer"
                     >
                       {t.save}
                     </button>
@@ -450,14 +450,14 @@ export const PatientProfileView: React.FC<Props> = ({
               {showRxForm && (
                 <form
                   onSubmit={handleAddPrescription}
-                  className="bg-white rounded-2xl border border-emerald-200 p-5 shadow-2xs space-y-4"
+                  className="bg-white rounded-none border border-emerald-200 p-5  space-y-4"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h4 className="text-sm font-bold text-slate-900">{t.addPrescription}</h4>
                     <select
                       value={rxTemplateId}
                       onChange={(e) => handleApplyTemplate(e.target.value)}
-                      className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs bg-slate-50"
+                      className="px-3 py-1.5 rounded-none border border-slate-200 text-xs bg-slate-50"
                     >
                       <option value="">-- Charger un modèle --</option>
                       {templates.map((tpl) => (
@@ -472,7 +472,7 @@ export const PatientProfileView: React.FC<Props> = ({
                     type="text"
                     value={rxTitle}
                     onChange={(e) => setRxTitle(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold"
+                    className="w-full px-3 py-2 rounded-none border border-slate-200 text-sm font-semibold"
                     placeholder="Titre de l'ordonnance"
                   />
 
@@ -480,7 +480,7 @@ export const PatientProfileView: React.FC<Props> = ({
                     {rxMeds.map((med, idx) => (
                       <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
                         <input
-                          className="sm:col-span-3 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs"
+                          className="sm:col-span-3 px-2.5 py-1.5 rounded-none border border-slate-200 text-xs"
                           placeholder="Médicament"
                           value={med.name}
                           onChange={(e) => {
@@ -490,7 +490,7 @@ export const PatientProfileView: React.FC<Props> = ({
                           }}
                         />
                         <input
-                          className="sm:col-span-2 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs"
+                          className="sm:col-span-2 px-2.5 py-1.5 rounded-none border border-slate-200 text-xs"
                           placeholder="Dosage"
                           value={med.dosage}
                           onChange={(e) => {
@@ -500,7 +500,7 @@ export const PatientProfileView: React.FC<Props> = ({
                           }}
                         />
                         <input
-                          className="sm:col-span-2 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs"
+                          className="sm:col-span-2 px-2.5 py-1.5 rounded-none border border-slate-200 text-xs"
                           placeholder="Fréquence"
                           value={med.frequency}
                           onChange={(e) => {
@@ -510,7 +510,7 @@ export const PatientProfileView: React.FC<Props> = ({
                           }}
                         />
                         <input
-                          className="sm:col-span-2 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs"
+                          className="sm:col-span-2 px-2.5 py-1.5 rounded-none border border-slate-200 text-xs"
                           placeholder="Durée"
                           value={med.duration}
                           onChange={(e) => {
@@ -520,7 +520,7 @@ export const PatientProfileView: React.FC<Props> = ({
                           }}
                         />
                         <input
-                          className="sm:col-span-2 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs"
+                          className="sm:col-span-2 px-2.5 py-1.5 rounded-none border border-slate-200 text-xs"
                           placeholder="Instructions"
                           value={med.instructions}
                           onChange={(e) => {
@@ -557,20 +557,20 @@ export const PatientProfileView: React.FC<Props> = ({
                     value={rxNotes}
                     onChange={(e) => setRxNotes(e.target.value)}
                     placeholder="Recommandations..."
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
+                    className="w-full px-3 py-2 rounded-none border border-slate-200 text-xs"
                   />
 
                   <div className="flex justify-end gap-2">
                     <button
                       type="button"
                       onClick={() => setShowRxForm(false)}
-                      className="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
+                      className="px-3 py-1.5 rounded-none text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
                     >
                       {t.cancel}
                     </button>
                     <button
                       type="submit"
-                      className="px-4 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 cursor-pointer"
+                      className="px-4 py-1.5 rounded-none bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 cursor-pointer"
                     >
                       {t.save}
                     </button>
@@ -580,10 +580,10 @@ export const PatientProfileView: React.FC<Props> = ({
 
               {/* Procedures List in Visit */}
               {visitProcedures.length > 0 && (
-                <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs space-y-3">
+                <div className="bg-white rounded-none border border-slate-200/90 p-5  space-y-3">
                   <h4 className="text-sm font-bold text-slate-900">{t.procedures}</h4>
                   {visitProcedures.map((pr) => (
-                    <div key={pr.id} className="p-4 rounded-xl bg-slate-50 border border-slate-200/70 space-y-2">
+                    <div key={pr.id} className="p-4 rounded-none bg-slate-50 border border-slate-200/70 space-y-2">
                       <div className="flex items-center justify-between">
                         <span className="text-sm font-bold text-slate-900">{pr.procedureTypeName}</span>
                         <button
@@ -601,7 +601,7 @@ export const PatientProfileView: React.FC<Props> = ({
                             {t.resultHistory}
                           </p>
                           {pr.results.map((r) => (
-                            <div key={r.id} className="text-xs bg-white p-2.5 rounded-lg border border-slate-200/60 flex items-start justify-between gap-3">
+                            <div key={r.id} className="text-xs bg-white p-2.5 rounded-none border border-slate-200/60 flex items-start justify-between gap-3">
                               <div>
                                 <span className="text-[10px] text-slate-400 block mb-0.5">
                                   {r.createdAt.slice(0, 16).replace("T", " ")}
@@ -615,7 +615,7 @@ export const PatientProfileView: React.FC<Props> = ({
                                     const att = attachments.find((a) => a.id === r.attachmentId);
                                     if (att) handleOpenAttachment(att);
                                   }}
-                                  className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-[11px] font-semibold hover:bg-blue-100 cursor-pointer"
+                                  className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-none bg-blue-50 text-blue-700 text-[11px] font-semibold hover:bg-blue-100 cursor-pointer"
                                 >
                                   <Paperclip className="w-3 h-3" />
                                   {r.attachmentName || "Voir fichier"}
@@ -632,12 +632,12 @@ export const PatientProfileView: React.FC<Props> = ({
 
               {/* Prescriptions List in Visit */}
               {visitPrescriptions.length > 0 && (
-                <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs space-y-3">
+                <div className="bg-white rounded-none border border-slate-200/90 p-5  space-y-3">
                   <h4 className="text-sm font-bold text-slate-900">{t.prescriptions}</h4>
                   {visitPrescriptions.map((rx) => (
                     <div
                       key={rx.id}
-                      className="p-4 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between gap-4"
+                      className="p-4 rounded-none bg-slate-50 border border-slate-200/70 flex items-center justify-between gap-4"
                     >
                       <div>
                         <p className="text-sm font-bold text-slate-900">{rx.title}</p>
@@ -647,7 +647,7 @@ export const PatientProfileView: React.FC<Props> = ({
                       </div>
                       <button
                         onClick={() => setPrintRx(rx)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:border-blue-300 hover:text-blue-600 transition cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-none bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:border-blue-300 hover:text-blue-600 transition cursor-pointer"
                       >
                         <Printer className="w-3.5 h-3.5" />
                         {t.printPreview}
@@ -659,14 +659,14 @@ export const PatientProfileView: React.FC<Props> = ({
 
               {/* Attachments */}
               {visitAttachments.length > 0 && (
-                <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs space-y-2.5">
+                <div className="bg-white rounded-none border border-slate-200/90 p-5  space-y-2.5">
                   <h4 className="text-sm font-bold text-slate-900">Pièces jointes</h4>
                   <div className="flex flex-wrap gap-2">
                     {visitAttachments.map((att) => (
                       <button
                         key={att.id}
                         onClick={() => handleOpenAttachment(att)}
-                        className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 hover:border-blue-300 cursor-pointer"
+                        className="inline-flex items-center gap-2 px-3 py-2 rounded-none bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 hover:border-blue-300 cursor-pointer"
                       >
                         <Paperclip className="w-3.5 h-3.5 text-blue-600" />
                         {att.fileName}
@@ -685,7 +685,7 @@ export const PatientProfileView: React.FC<Props> = ({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
           <form
             onSubmit={handleAddResult}
-            className="bg-white rounded-2xl border border-slate-200 p-6 w-full max-w-md space-y-4 shadow-2xl"
+            className="bg-white rounded-none border border-slate-200 p-6 w-full max-w-md space-y-4 "
           >
             <h4 className="text-base font-bold text-slate-900">{t.addResult}</h4>
             <textarea
@@ -694,10 +694,10 @@ export const PatientProfileView: React.FC<Props> = ({
               value={resultText}
               onChange={(e) => setResultText(e.target.value)}
               placeholder="Saisir le résultat (conservé dans l'historique sans écraser les précédents)..."
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+              className="w-full px-3.5 py-2.5 rounded-none border border-slate-200 text-sm"
             />
             <div className="flex items-center justify-between gap-2">
-              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold hover:bg-slate-200/70 cursor-pointer">
+              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-none bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold hover:bg-slate-200/70 cursor-pointer">
                 <Paperclip className="w-3.5 h-3.5" />
                 {resultFile ? resultFile.fileName : "Joindre PDF / Image (optionnel)"}
                 <input
@@ -738,13 +738,13 @@ export const PatientProfileView: React.FC<Props> = ({
                   setResultModalProcId(null);
                   setResultFile(null);
                 }}
-                className="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
+                className="px-3 py-1.5 rounded-none text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
               >
                 {t.cancel}
               </button>
               <button
                 type="submit"
-                className="px-4 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 cursor-pointer"
+                className="px-4 py-1.5 rounded-none bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 cursor-pointer"
               >
                 {t.save}
               </button>
@@ -756,21 +756,21 @@ export const PatientProfileView: React.FC<Props> = ({
       {/* Attachment Preview Modal */}
       {previewAtt && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden">
+          <div className="bg-white rounded-none border border-slate-200 w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden">
             <div className="flex items-center justify-between px-5 py-3 border-b border-slate-200">
               <span className="text-sm font-bold text-slate-900">{previewAtt.att.fileName}</span>
               <button
                 onClick={() => setPreviewAtt(null)}
-                className="px-3 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 cursor-pointer"
+                className="px-3 py-1 rounded-none text-xs font-semibold bg-slate-100 hover:bg-slate-200 cursor-pointer"
               >
                 Fermer
               </button>
             </div>
             <div className="p-4 overflow-auto flex-1 flex items-center justify-center bg-slate-100">
               {previewAtt.att.mimeType.includes("pdf") ? (
-                <iframe src={previewAtt.dataUrl} className="w-full h-[70vh] rounded-lg" title="PDF" />
+                <iframe src={previewAtt.dataUrl} className="w-full h-[70vh] rounded-none" title="PDF" />
               ) : (
-                <img src={previewAtt.dataUrl} alt={previewAtt.att.fileName} className="max-h-[70vh] rounded-lg" />
+                <img src={previewAtt.dataUrl} alt={previewAtt.att.fileName} className="max-h-[70vh] rounded-none" />
               )}
             </div>
           </div>

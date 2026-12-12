@@ -96,16 +96,16 @@ export const BackupSettingsView: React.FC<Props> = ({ profile, t, onProfileUpdat
   return (
     <div className="space-y-6">
       {statusMsg && (
-        <div className="p-4 rounded-2xl bg-blue-50 border border-blue-200 text-xs font-semibold text-blue-800">
+        <div className="p-4 rounded-none bg-blue-50 border border-blue-200 text-xs font-semibold text-blue-800">
           {statusMsg}
         </div>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Plan 1: Local Backup */}
-        <div className="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-2xs space-y-4">
+        <div className="bg-white rounded-none border border-slate-200/90 p-6  space-y-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-none bg-blue-50 text-blue-600 flex items-center justify-center">
               <HardDriveDownload className="w-5 h-5" />
             </div>
             <div>
@@ -116,7 +116,7 @@ export const BackupSettingsView: React.FC<Props> = ({ profile, t, onProfileUpdat
             </div>
           </div>
 
-          <form onSubmit={handleSaveBackupConfig} className="space-y-3 bg-slate-50 rounded-xl p-3.5 border border-slate-200/70">
+          <form onSubmit={handleSaveBackupConfig} className="space-y-3 bg-slate-50 rounded-none p-3.5 border border-slate-200/70">
             <label className="flex items-center gap-2 text-xs font-semibold text-slate-800 cursor-pointer">
               <input
                 type="checkbox"
@@ -132,7 +132,7 @@ export const BackupSettingsView: React.FC<Props> = ({ profile, t, onProfileUpdat
                 value={backupPath}
                 onChange={(e) => setBackupPath(e.target.value)}
                 placeholder="Dossier de sauvegarde"
-                className="sm:col-span-3 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs"
+                className="sm:col-span-3 px-3 py-1.5 rounded-none border border-slate-200 bg-white text-xs"
               />
               <input
                 type="number"
@@ -141,13 +141,13 @@ export const BackupSettingsView: React.FC<Props> = ({ profile, t, onProfileUpdat
                 value={keepCount}
                 onChange={(e) => setKeepCount(parseInt(e.target.value, 10) || 7)}
                 title="Nombre de copies à conserver"
-                className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs"
+                className="px-3 py-1.5 rounded-none border border-slate-200 bg-white text-xs"
               />
             </div>
             <button
               type="submit"
               disabled={busy}
-              className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
+              className="px-3 py-1.5 rounded-none border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
             >
               Enregistrer la configuration
             </button>
@@ -156,7 +156,7 @@ export const BackupSettingsView: React.FC<Props> = ({ profile, t, onProfileUpdat
           <button
             onClick={handleLocalBackup}
             disabled={busy}
-            className="w-full py-2.5 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 disabled:opacity-50 transition cursor-pointer"
+            className="w-full py-2.5 rounded-none bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 disabled:opacity-50 transition cursor-pointer"
           >
             {t.localBackupNow}
           </button>
@@ -165,10 +165,10 @@ export const BackupSettingsView: React.FC<Props> = ({ profile, t, onProfileUpdat
         {/* Plan 2: Encrypted Backup Now */}
         <form
           onSubmit={handleEncryptedBackup}
-          className="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-2xs space-y-4"
+          className="bg-white rounded-none border border-slate-200/90 p-6  space-y-4"
         >
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-none bg-emerald-50 text-emerald-600 flex items-center justify-center">
               <CloudUpload className="w-5 h-5" />
             </div>
             <div>
@@ -188,14 +188,14 @@ export const BackupSettingsView: React.FC<Props> = ({ profile, t, onProfileUpdat
               value={passphrase}
               onChange={(e) => setPassphrase(e.target.value)}
               placeholder="••••••••"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+              className="w-full px-3.5 py-2.5 rounded-none border border-slate-200 text-sm"
             />
           </div>
 
           <button
             type="submit"
             disabled={busy || passphrase.length < 6}
-            className="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 disabled:opacity-50 transition cursor-pointer inline-flex items-center justify-center gap-2"
+            className="w-full py-2.5 rounded-none bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 disabled:opacity-50 transition cursor-pointer inline-flex items-center justify-center gap-2"
           >
             <Lock className="w-4 h-4" />
             {t.backupNow}
@@ -206,7 +206,7 @@ export const BackupSettingsView: React.FC<Props> = ({ profile, t, onProfileUpdat
       {/* Restore */}
       <form
         onSubmit={handleRestore}
-        className="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-2xs space-y-4"
+        className="bg-white rounded-none border border-slate-200/90 p-6  space-y-4"
       >
         <div className="flex items-center gap-2">
           <RotateCcw className="w-4 h-4 text-slate-700" />
@@ -218,27 +218,27 @@ export const BackupSettingsView: React.FC<Props> = ({ profile, t, onProfileUpdat
             value={restorePath}
             onChange={(e) => setRestorePath(e.target.value)}
             placeholder="Chemin du fichier .zip ou .tbib.enc"
-            className="md:col-span-2 px-3.5 py-2 rounded-xl border border-slate-200 text-sm"
+            className="md:col-span-2 px-3.5 py-2 rounded-none border border-slate-200 text-sm"
           />
           <input
             type="password"
             value={restorePass}
             onChange={(e) => setRestorePass(e.target.value)}
             placeholder="Phrase secrète (si .tbib.enc)"
-            className="px-3.5 py-2 rounded-xl border border-slate-200 text-sm"
+            className="px-3.5 py-2 rounded-none border border-slate-200 text-sm"
           />
         </div>
         <button
           type="submit"
           disabled={busy || !restorePath.trim()}
-          className="px-5 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+          className="px-5 py-2 rounded-none border border-slate-300 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
         >
           {t.restoreBackup}
         </button>
       </form>
 
       {/* History */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-2xs space-y-3">
+      <div className="bg-white rounded-none border border-slate-200/90 p-6  space-y-3">
         <div className="flex items-center gap-2">
           <ShieldCheck className="w-4 h-4 text-blue-600" />
           <h3 className="text-sm font-bold text-slate-900">Historique des sauvegardes</h3>

@@ -41,7 +41,7 @@ export const PrescriptionPrintModal: React.FC<Props> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 print:static print:bg-white print:p-0">
-      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden print:shadow-none print:border-none print:max-h-none print:rounded-none">
+      <div className="bg-white rounded-none  border border-slate-200 w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden print:shadow-none print:border-none print:max-h-none print:rounded-none">
         {/* Toolbar (hidden on print) */}
         <div className="no-print flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50/80">
           <div>
@@ -51,14 +51,14 @@ export const PrescriptionPrintModal: React.FC<Props> = ({
           <div className="flex items-center gap-2">
             <button
               onClick={() => window.print()}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 transition cursor-pointer shadow-xs"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-none bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 transition cursor-pointer "
             >
               <Printer className="w-4 h-4" />
               {t.printNow}
             </button>
             <button
               onClick={onClose}
-              className="p-2 rounded-xl text-slate-500 hover:bg-slate-200/70 hover:text-slate-800 transition cursor-pointer"
+              className="p-2 rounded-none text-slate-500 hover:bg-slate-200/70 hover:text-slate-800 transition cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -67,7 +67,7 @@ export const PrescriptionPrintModal: React.FC<Props> = ({
 
         {/* Printable Sheet */}
         <div className="overflow-y-auto p-8 sm:p-10 print:p-6 print-sheet">
-          <div className="border border-slate-200 rounded-xl p-8 print:border-none print:p-0 min-h-[680px] flex flex-col justify-between bg-white">
+          <div className="border border-slate-200 rounded-none p-8 print:border-none print:p-0 min-h-[680px] flex flex-col justify-between bg-white">
             <div>
               {/* Clinic / Doctor Header */}
               <div className="flex items-start justify-between gap-6 pb-6 border-b-2 border-blue-600">
@@ -76,10 +76,10 @@ export const PrescriptionPrintModal: React.FC<Props> = ({
                     <img
                       src={profile.logoBase64}
                       alt="Logo"
-                      className="w-16 h-16 object-contain rounded-xl border border-slate-100"
+                      className="w-16 h-16 object-contain rounded-none border border-slate-100"
                     />
                   ) : (
-                    <div className="w-14 h-14 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 font-extrabold text-xl">
+                    <div className="w-14 h-14 rounded-none bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 font-extrabold text-xl">
                       Rx
                     </div>
                   )}
@@ -99,7 +99,7 @@ export const PrescriptionPrintModal: React.FC<Props> = ({
               </div>
 
               {/* Patient & Date Info */}
-              <div className="mt-6 flex flex-wrap items-center justify-between gap-4 bg-slate-50 rounded-xl px-5 py-3.5 border border-slate-200/80">
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-4 bg-slate-50 rounded-none px-5 py-3.5 border border-slate-200/80">
                 <div className="flex items-center gap-6">
                   <div>
                     <span className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold block">
@@ -161,7 +161,7 @@ export const PrescriptionPrintModal: React.FC<Props> = ({
 
               {/* Notes */}
               {prescription.notes && (
-                <div className="mt-6 p-4 rounded-xl bg-amber-50/60 border border-amber-200/70 text-xs text-slate-700">
+                <div className="mt-6 p-4 rounded-none bg-amber-50/60 border border-amber-200/70 text-xs text-slate-700">
                   <span className="font-bold text-slate-900">Recommandations : </span>
                   {prescription.notes}
                 </div>
