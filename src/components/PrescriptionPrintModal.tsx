@@ -40,7 +40,12 @@ export const PrescriptionPrintModal: React.FC<Props> = ({
   const dateStr = prescription.createdAt.slice(0, 10);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 print:static print:bg-white print:p-0">
+    <div
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 print:static print:bg-white print:p-0"
+    >
       <div className="bg-white rounded-none  border border-slate-200 w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden print:shadow-none print:border-none print:max-h-none print:rounded-none">
         {/* Toolbar (hidden on print) */}
         <div className="no-print flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50/80">

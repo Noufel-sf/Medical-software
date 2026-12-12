@@ -720,7 +720,15 @@ export const PatientProfileView: React.FC<Props> = ({
 
       {/* Add Procedure Result Modal */}
       {resultModalProcId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+        <div
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) {
+              setResultModalProcId(null);
+              setResultFile(null);
+            }
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
+        >
           <form
             onSubmit={handleAddResult}
             className="bg-white rounded-none border border-slate-200 p-6 w-full max-w-md space-y-4 "
@@ -793,7 +801,12 @@ export const PatientProfileView: React.FC<Props> = ({
 
       {/* Attachment Preview Modal */}
       {previewAtt && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
+        <div
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setPreviewAtt(null);
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4"
+        >
           <div className="bg-white rounded-none border border-slate-200 w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden">
             <div className="flex items-center justify-between px-5 py-3 border-b border-slate-200">
               <span className="text-sm font-bold text-slate-900">{previewAtt.att.fileName}</span>
