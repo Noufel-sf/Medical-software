@@ -1,0 +1,213 @@
+import React, { useEffect, useState } from "react";
+import { CloudUpload, HardDriveDownload, Lock, RotateCcw, ShieldCheck } from "lucide-react";
+import { tbibApi } from "../api/tbibApi";
+import type { BackupRecord, DoctorProfile } from "../types";
+
+interface Props {
+  profile: DoctorProfile;
+  t: Record<string, string>;
+}
+
+export const BackupSettingsView: React.FC<Props> = ({ profile, t }) => {
+  const [backups, setBackups] = useState<BackupRecord[]>([]);
+  const [passphrase, setPassphrase] = useState("");
+  const [restorePath, setRestorePath] = useState("");
+  const [restorePass, setRestorePass] = useState("");
+  const [statusMsg, setStatusMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const loadBackups = async () => {
+    setBackups(await tbibApi.listBackups());
+  };
+
+  useEffect(() => {
+    loadBackups();
+  }, []);
+
+  const handleLocalBackup = async () => {
+    setBusy(true);
+    setStatusMsg("");
+    try {
+      const rec = await tbibApi.createLocalBackup(profile.autoBackupPath);
+      setStatusMsg(`Sauvegarde locale créée : ${rec.filePath}`);
+      await loadBackups();
+    } catch (e) {
+      setStatusMsg(String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleEncryptedBackup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setStatusMsg("");
+    try {
+      const rec = await tbibApi.createEncryptedCloudBackup(passphrase, profile.autoBackupPath);
+      setStatusMsg(`Archive chiffrée AES-256-GCM prête : ${rec.filePath}`);
+      setPassphrase("");
+      await loadBackups();
+    } catch (err) {
+      setStatusMsg(String(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRestore = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!restorePath.trim()) return;
+    setBusy(true);
+    setStatusMsg("");
+    try {
+      await tbibApi.restoreFromBackup(restorePath.trim(), restorePass || undefined);
+      setStatusMsg("Restauration effectuée avec succès. Rechargez la vue si nécessaire.");
+    } catch (err) {
+      setStatusMsg(String(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {statusMsg && (
+        <div className="p-4 rounded-2xl bg-blue-50 border border-blue-200 text-xs font-semibold text-blue-800">
+          {statusMsg}
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Plan 1: Local Backup */}
+        <div className="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-2xs space-y-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+              <HardDriveDownload className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="text-base font-bold text-slate-900">{t.offlineReady}</h3>
+              <p className="text-xs text-slate-500">
+                Snapshot SQLite à chaud (`VACUUM INTO`) + pièces jointes (.zip)
+              </p>
+            </div>
+          </div>
+
+          <div className="text-xs text-slate-600 bg-slate-50 rounded-xl p-3.5 border border-slate-200/70">
+            <span className="font-semibold text-slate-800">Dossier cible : </span>
+            <span className="break-all">{profile.autoBackupPath || "AppData/backups"}</span>
+          </div>
+
+          <button
+            onClick={handleLocalBackup}
+            disabled={busy}
+            className="w-full py-2.5 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 disabled:opacity-50 transition cursor-pointer"
+          >
+            {t.localBackupNow}
+          </button>
+        </div>
+
+        {/* Plan 2: Encrypted Backup Now */}
+        <form
+          onSubmit={handleEncryptedBackup}
+          className="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-2xs space-y-4"
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <CloudUpload className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="text-base font-bold text-slate-900">{t.cloudBackupReady}</h3>
+              <p className="text-xs text-slate-500">
+                Chiffrement local Argon2id + AES-256-GCM avant envoi (ANPDP)
+              </p>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Phrase secrète de chiffrement (min. 6 caractères)
+            </label>
+            <input
+              type="password"
+              value={passphrase}
+              onChange={(e) => setPassphrase(e.target.value)}
+              placeholder="••••••••"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={busy || passphrase.length < 6}
+            className="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 disabled:opacity-50 transition cursor-pointer inline-flex items-center justify-center gap-2"
+          >
+            <Lock className="w-4 h-4" />
+            {t.backupNow}
+          </button>
+        </form>
+      </div>
+
+      {/* Restore */}
+      <form
+        onSubmit={handleRestore}
+        className="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-2xs space-y-4"
+      >
+        <div className="flex items-center gap-2">
+          <RotateCcw className="w-4 h-4 text-slate-700" />
+          <h3 className="text-sm font-bold text-slate-900">{t.restoreBackup}</h3>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <input
+            type="text"
+            value={restorePath}
+            onChange={(e) => setRestorePath(e.target.value)}
+            placeholder="Chemin du fichier .zip ou .tbib.enc"
+            className="md:col-span-2 px-3.5 py-2 rounded-xl border border-slate-200 text-sm"
+          />
+          <input
+            type="password"
+            value={restorePass}
+            onChange={(e) => setRestorePass(e.target.value)}
+            placeholder="Phrase secrète (si .tbib.enc)"
+            className="px-3.5 py-2 rounded-xl border border-slate-200 text-sm"
+          />
+        </div>
+        <button
+          type="submit"
+          disabled={busy || !restorePath.trim()}
+          className="px-5 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+        >
+          {t.restoreBackup}
+        </button>
+      </form>
+
+      {/* History */}
+      <div className="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-2xs space-y-3">
+        <div className="flex items-center gap-2">
+          <ShieldCheck className="w-4 h-4 text-blue-600" />
+          <h3 className="text-sm font-bold text-slate-900">Historique des sauvegardes</h3>
+        </div>
+        {backups.length === 0 ? (
+          <p className="text-xs text-slate-400">Aucune sauvegarde enregistrée.</p>
+        ) : (
+          <div className="divide-y divide-slate-100">
+            {backups.map((b) => (
+              <div key={b.id} className="py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div>
+                  <span className="font-bold text-slate-800">
+                    {b.isEncrypted ? "🔒 Chiffrée (Plan 2)" : "💾 Locale (Plan 1)"}
+                  </span>
+                  <p className="text-slate-500 truncate max-w-xl">{b.filePath}</p>
+                </div>
+                <div className="text-end text-slate-500">
+                  <p>{(b.sizeBytes / 1024).toFixed(1)} KB</p>
+                  <p>{b.createdAt.slice(0, 16).replace("T", " ")}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};

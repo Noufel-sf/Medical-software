@@ -1,0 +1,341 @@
+import React, { useEffect, useState } from "react";
+import { Plus, Trash2 } from "lucide-react";
+import { tbibApi } from "../api/tbibApi";
+import type {
+  DoctorProfile,
+  Language,
+  MedicationItem,
+  PrescriptionTemplate,
+  ProcedureType,
+} from "../types";
+
+interface Props {
+  profile: DoctorProfile;
+  t: Record<string, string>;
+  onProfileUpdated: (p: DoctorProfile) => void;
+}
+
+export const SettingsView: React.FC<Props> = ({ profile, t, onProfileUpdated }) => {
+  const [form, setForm] = useState<DoctorProfile>(profile);
+  const [procTypes, setProcTypes] = useState<ProcedureType[]>([]);
+  const [newProcName, setNewProcName] = useState("");
+  const [newProcCat, setNewProcCat] = useState("");
+
+  const [templates, setTemplates] = useState<PrescriptionTemplate[]>([]);
+  const [tplTitle, setTplTitle] = useState("");
+  const [tplMeds, setTplMeds] = useState<MedicationItem[]>([
+    { name: "", dosage: "", frequency: "", duration: "", instructions: "" },
+  ]);
+  const [tplNotes, setTplNotes] = useState("");
+  const [savedBanner, setSavedBanner] = useState(false);
+
+  const loadConfig = async () => {
+    const [pts, tpls] = await Promise.all([
+      tbibApi.listProcedureTypes(),
+      tbibApi.listPrescriptionTemplates(),
+    ]);
+    setProcTypes(pts);
+    setTemplates(tpls);
+  };
+
+  useEffect(() => {
+    setForm(profile);
+  }, [profile]);
+
+  useEffect(() => {
+    loadConfig();
+  }, []);
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const updated = await tbibApi.updateDoctorProfile(form);
+    onProfileUpdated(updated);
+    setSavedBanner(true);
+    setTimeout(() => setSavedBanner(false), 2500);
+  };
+
+  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => setForm({ ...form, logoBase64: String(reader.result ?? "") });
+    reader.readAsDataURL(file);
+  };
+
+  const handleAddProcType = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newProcName.trim()) return;
+    await tbibApi.saveProcedureType({
+      name: newProcName.trim(),
+      category: newProcCat.trim() || "Général",
+      defaultDescription: "",
+      isActive: true,
+    });
+    setNewProcName("");
+    setNewProcCat("");
+    await loadConfig();
+  };
+
+  const handleAddTemplate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!tplTitle.trim()) return;
+    await tbibApi.savePrescriptionTemplate({
+      title: tplTitle.trim(),
+      specialtyTag: form.specialty,
+      medications: tplMeds.filter((m) => m.name.trim() !== ""),
+      notes: tplNotes.trim(),
+      isDefault: false,
+    });
+    setTplTitle("");
+    setTplMeds([{ name: "", dosage: "", frequency: "", duration: "", instructions: "" }]);
+    setTplNotes("");
+    await loadConfig();
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Doctor / Clinic Profile */}
+      <form
+        onSubmit={handleSaveProfile}
+        className="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-2xs space-y-4"
+      >
+        <div className="flex items-center justify-between">
+          <h3 className="text-base font-bold text-slate-900">Profil Médecin & En-tête d'impression</h3>
+          {savedBanner && (
+            <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full">
+              Enregistré ✓
+            </span>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">Nom du médecin</label>
+            <input
+              type="text"
+              value={form.doctorName}
+              onChange={(e) => setForm({ ...form, doctorName: e.target.value })}
+              className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">Spécialité</label>
+            <input
+              type="text"
+              value={form.specialty}
+              onChange={(e) => setForm({ ...form, specialty: e.target.value })}
+              className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">Nom du cabinet</label>
+            <input
+              type="text"
+              value={form.clinicName}
+              onChange={(e) => setForm({ ...form, clinicName: e.target.value })}
+              className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">{t.phone}</label>
+            <input
+              type="text"
+              value={form.phone}
+              onChange={(e) => setForm({ ...form, phone: e.target.value })}
+              className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">{t.address}</label>
+            <input
+              type="text"
+              value={form.address}
+              onChange={(e) => setForm({ ...form, address: e.target.value })}
+              className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">Langue de l'interface</label>
+            <select
+              value={form.language}
+              onChange={(e) => setForm({ ...form, language: e.target.value as Language })}
+              className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white"
+            >
+              <option value="fr">Français (LTR)</option>
+              <option value="ar">العربية (RTL)</option>
+              <option value="en">English (LTR)</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
+          <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
+            Logo du cabinet (optionnel)
+            <input type="file" accept="image/*" className="hidden" onChange={handleLogoUpload} />
+          </label>
+
+          <button
+            type="submit"
+            className="px-5 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 cursor-pointer"
+          >
+            {t.save}
+          </button>
+        </div>
+      </form>
+
+      {/* Custom Procedure Types */}
+      <div className="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-2xs space-y-4">
+        <h3 className="text-base font-bold text-slate-900">{t.procedureTypes}</h3>
+        <form onSubmit={handleAddProcType} className="flex flex-wrap gap-2">
+          <input
+            type="text"
+            value={newProcName}
+            onChange={(e) => setNewProcName(e.target.value)}
+            placeholder="Ex: Fibroscopie, Extraction dentaire..."
+            className="flex-1 min-w-[200px] px-3.5 py-2 rounded-xl border border-slate-200 text-sm"
+          />
+          <input
+            type="text"
+            value={newProcCat}
+            onChange={(e) => setNewProcCat(e.target.value)}
+            placeholder="Catégorie (ex: Dentaire)"
+            className="w-48 px-3.5 py-2 rounded-xl border border-slate-200 text-sm"
+          />
+          <button
+            type="submit"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            Ajouter
+          </button>
+        </form>
+
+        <div className="flex flex-wrap gap-2">
+          {procTypes.map((pt) => (
+            <div
+              key={pt.id}
+              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs"
+            >
+              <span className="font-semibold text-slate-800">{pt.name}</span>
+              <span className="text-slate-400">({pt.category})</span>
+              <button
+                onClick={async () => {
+                  await tbibApi.deleteProcedureType(pt.id);
+                  await loadConfig();
+                }}
+                className="text-slate-400 hover:text-red-600 cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Prescription Templates */}
+      <div className="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-2xs space-y-4">
+        <h3 className="text-base font-bold text-slate-900">{t.templates}</h3>
+
+        <div className="space-y-2">
+          {templates.map((tpl) => (
+            <div
+              key={tpl.id}
+              className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3"
+            >
+              <div>
+                <p className="text-sm font-bold text-slate-900">{tpl.title}</p>
+                <p className="text-xs text-slate-500">
+                  {tpl.medications.map((m) => m.name).join(" • ")}
+                </p>
+              </div>
+              <button
+                onClick={async () => {
+                  await tbibApi.deletePrescriptionTemplate(tpl.id);
+                  await loadConfig();
+                }}
+                className="p-1.5 text-slate-400 hover:text-red-600 cursor-pointer"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </div>
+          ))}
+        </div>
+
+        <form onSubmit={handleAddTemplate} className="pt-3 border-t border-slate-100 space-y-3">
+          <p className="text-xs font-bold text-slate-700">Nouveau modèle d'ordonnance</p>
+          <input
+            type="text"
+            value={tplTitle}
+            onChange={(e) => setTplTitle(e.target.value)}
+            placeholder="Nom du modèle (ex: Angine bactérienne)"
+            className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm"
+          />
+          {tplMeds.map((m, idx) => (
+            <div key={idx} className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <input
+                className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs"
+                placeholder="Médicament"
+                value={m.name}
+                onChange={(e) => {
+                  const copy = [...tplMeds];
+                  copy[idx].name = e.target.value;
+                  setTplMeds(copy);
+                }}
+              />
+              <input
+                className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs"
+                placeholder="Dosage"
+                value={m.dosage}
+                onChange={(e) => {
+                  const copy = [...tplMeds];
+                  copy[idx].dosage = e.target.value;
+                  setTplMeds(copy);
+                }}
+              />
+              <input
+                className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs"
+                placeholder="Fréquence"
+                value={m.frequency}
+                onChange={(e) => {
+                  const copy = [...tplMeds];
+                  copy[idx].frequency = e.target.value;
+                  setTplMeds(copy);
+                }}
+              />
+              <input
+                className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs"
+                placeholder="Durée"
+                value={m.duration}
+                onChange={(e) => {
+                  const copy = [...tplMeds];
+                  copy[idx].duration = e.target.value;
+                  setTplMeds(copy);
+                }}
+              />
+            </div>
+          ))}
+          <div className="flex items-center justify-between">
+            <button
+              type="button"
+              onClick={() =>
+                setTplMeds([
+                  ...tplMeds,
+                  { name: "", dosage: "", frequency: "", duration: "", instructions: "" },
+                ])
+              }
+              className="text-xs font-semibold text-blue-600 hover:underline cursor-pointer"
+            >
+              + Ajouter médicament
+            </button>
+            <button
+              type="submit"
+              className="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 cursor-pointer"
+            >
+              Enregistrer le modèle
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
