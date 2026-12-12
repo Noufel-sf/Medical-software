@@ -116,7 +116,7 @@ export const BackupSettingsView: React.FC<Props> = ({ profile, t }) => {
   return (
     <div className="space-y-6">
       {statusMsg && (
-        <div className="p-4 rounded-none bg-blue-50 border border-blue-200 text-xs font-semibold text-blue-800">
+        <div className="p-4 rounded-none bg-primary-soft border border-primary-border text-xs font-semibold text-primary">
           {statusMsg}
         </div>
       )}
@@ -125,7 +125,7 @@ export const BackupSettingsView: React.FC<Props> = ({ profile, t }) => {
         {/* Plan 1: Local Backup */}
         <div className="bg-white rounded-none border border-slate-200/90 p-6  space-y-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-none bg-blue-50 text-blue-600 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-none bg-primary-soft text-primary flex items-center justify-center">
               <HardDriveDownload className="w-5 h-5" />
             </div>
             <div>
@@ -142,7 +142,7 @@ export const BackupSettingsView: React.FC<Props> = ({ profile, t }) => {
                 type="checkbox"
                 checked={autoEnabled}
                 onChange={(e) => setAutoEnabled(e.target.checked)}
-                className="rounded border-slate-300 text-blue-600"
+                className="rounded border-slate-300 text-primary"
               />
               Activer la sauvegarde automatique locale
             </label>
@@ -176,7 +176,7 @@ export const BackupSettingsView: React.FC<Props> = ({ profile, t }) => {
           <button
             onClick={handleLocalBackup}
             disabled={busy}
-            className="w-full py-2.5 rounded-none bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 disabled:opacity-50 transition cursor-pointer"
+            className="w-full py-2.5 rounded-none bg-primary text-white text-sm font-semibold hover:bg-primary-hover disabled:opacity-50 transition cursor-pointer"
           >
             {t.localBackupNow}
           </button>
@@ -276,7 +276,7 @@ export const BackupSettingsView: React.FC<Props> = ({ profile, t }) => {
       {/* History */}
       <div className="bg-white rounded-none border border-slate-200/90 p-6  space-y-3">
         <div className="flex items-center gap-2">
-          <ShieldCheck className="w-4 h-4 text-blue-600" />
+          <ShieldCheck className="w-4 h-4 text-primary" />
           <h3 className="text-sm font-bold text-slate-900">Historique des sauvegardes</h3>
         </div>
         {backups.length === 0 ? (

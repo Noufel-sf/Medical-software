@@ -25,7 +25,7 @@ export const ToastContainer: React.FC<Props> = ({ toasts, onDismiss }) => {
             ? "border-s-4 border-s-emerald-600 text-emerald-900"
             : item.kind === "error"
             ? "border-s-4 border-s-rose-600 text-rose-900"
-            : "border-s-4 border-s-blue-600 text-slate-900";
+            : "border-s-4 border-s-primary text-slate-900";
         const Icon =
           item.kind === "success"
             ? CheckCircle2
@@ -37,7 +37,7 @@ export const ToastContainer: React.FC<Props> = ({ toasts, onDismiss }) => {
             ? "text-emerald-600"
             : item.kind === "error"
             ? "text-rose-600"
-            : "text-blue-600";
+            : "text-primary";
 
         return (
           <div

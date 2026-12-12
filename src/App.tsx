@@ -217,11 +217,11 @@ export function App() {
                     onClick={() => setTab(item.id)}
                     className={`w-full flex items-center gap-3 px-4 py-2.5 text-[13px] font-semibold transition cursor-pointer border-s-2 ${
                       active
-                        ? "bg-blue-50/90 text-blue-700 border-blue-600"
+                        ? "bg-primary-soft text-primary border-primary"
                         : "text-slate-600 border-transparent hover:bg-slate-50 hover:text-slate-900"
                     }`}
                   >
-                    <Icon className={`w-4 h-4 ${active ? "text-blue-600" : "text-slate-400"}`} />
+                    <Icon className={`w-4 h-4 ${active ? "text-primary" : "text-slate-400"}`} />
                     <span className="truncate">{item.label}</span>
                   </button>
                 );
@@ -267,7 +267,7 @@ export function App() {
                 onBlur={() => setTimeout(() => setSearchFocused(false), 180)}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={t.searchPlaceholder}
-                className="w-full ps-9 pe-14 py-1.5 border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:outline-none focus:border-blue-500 transition-colors"
+                className="w-full ps-9 pe-14 py-1.5 border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:outline-none focus:border-primary transition-colors"
               />
               <span className="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[10px] font-bold text-slate-400 bg-white border border-slate-200 absolute end-2 top-1/2 -translate-y-1/2 pointer-events-none">
                 Ctrl K
@@ -281,7 +281,7 @@ export function App() {
                       <button
                         key={p.id}
                         onMouseDown={() => handleOpenPatient(p.id)}
-                        className="w-full text-start px-3.5 py-2 hover:bg-blue-50 flex items-center justify-between text-xs border-b border-slate-100 last:border-none cursor-pointer"
+                        className="w-full text-start px-3.5 py-2 hover:bg-primary-soft flex items-center justify-between text-xs border-b border-slate-100 last:border-none cursor-pointer"
                       >
                         <div>
                           <p className="font-bold text-slate-900">{p.fullName}</p>
@@ -308,12 +308,12 @@ export function App() {
               disabled={patients.length === 0}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-slate-200 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50 disabled:opacity-40 transition cursor-pointer"
             >
-              <CalendarDays className="w-3.5 h-3.5 text-blue-600" />
+              <CalendarDays className="w-3.5 h-3.5 text-primary" />
               {t.newVisit}
             </button>
             <button
               onClick={openNewPatientModal}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-primary text-white text-xs font-semibold hover:bg-primary-hover transition cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               {t.addPatient}
@@ -326,7 +326,7 @@ export function App() {
                   key={l}
                   onClick={() => handleQuickLang(l)}
                   className={`px-2 py-1 uppercase transition cursor-pointer border-s border-slate-200 ${
-                    lang === l ? "bg-blue-600 text-white" : "text-slate-600 hover:bg-white"
+                    lang === l ? "bg-primary text-white" : "text-slate-600 hover:bg-white"
                   }`}
                 >
                   {l}
@@ -339,7 +339,7 @@ export function App() {
                 onClick={() => setTab("settings")}
                 className="hidden md:flex items-center gap-2 ps-2 border-s border-slate-200 cursor-pointer"
               >
-                <span className="w-7 h-7 rounded-full bg-blue-600 text-white text-[11px] font-bold flex items-center justify-center">
+                <span className="w-7 h-7 rounded-full bg-primary text-white text-[11px] font-bold flex items-center justify-center">
                   {getInitials(profile.doctorName)}
                 </span>
                 <div className="text-start leading-tight">
@@ -375,7 +375,7 @@ export function App() {
           ) : tab === "patients" ? (
             <DataTableShell
               title={t.patients}
-              icon={<Users className="w-4 h-4 text-blue-600" />}
+              icon={<Users className="w-4 h-4 text-primary" />}
               items={patients}
               exportFileName="tbib-patients"
               filterOptions={[
@@ -436,7 +436,7 @@ export function App() {
                         <td className="py-3.5 px-4 text-slate-600">{p.phone || "—"}</td>
                         <td className="py-3.5 px-4 text-slate-600">{p.address || "—"}</td>
                         <td className="py-3.5 px-4 text-end">
-                          <span className="px-2.5 py-1 text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                          <span className="px-2.5 py-1 text-[11px] font-semibold bg-primary-soft text-primary border border-primary-border">
                             {p.visitCount ?? 0} {t.visits}
                           </span>
                         </td>
@@ -449,7 +449,7 @@ export function App() {
           ) : tab === "visits" ? (
             <DataTableShell
               title={t.visits}
-              icon={<CalendarDays className="w-4 h-4 text-blue-600" />}
+              icon={<CalendarDays className="w-4 h-4 text-primary" />}
               items={visits}
               exportFileName="tbib-visits"
               filterOptions={[
@@ -498,7 +498,7 @@ export function App() {
                         <td className="py-3.5 px-4 text-slate-600">{v.note || "—"}</td>
                         <td className="py-3.5 px-4 text-slate-600">{v.visitDate}</td>
                         <td className="py-3.5 px-4 text-end">
-                          <span className="px-2.5 py-1 text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                          <span className="px-2.5 py-1 text-[11px] font-semibold bg-primary-soft text-primary border border-primary-border">
                             {v.proceduresCount ?? 0} actes • {v.prescriptionsCount ?? 0} ord.
                           </span>
                         </td>
@@ -511,7 +511,7 @@ export function App() {
           ) : tab === "procedures" ? (
             <DataTableShell
               title={t.procedures}
-              icon={<Stethoscope className="w-4 h-4 text-blue-600" />}
+              icon={<Stethoscope className="w-4 h-4 text-primary" />}
               items={procedures}
               exportFileName="tbib-procedures"
               filterOptions={[
@@ -553,7 +553,7 @@ export function App() {
                         <td className="py-3.5 px-4 font-bold text-slate-900">
                           {pr.procedureTypeName}
                         </td>
-                        <td className="py-3.5 px-4 text-blue-700 font-semibold">{pr.patientName}</td>
+                        <td className="py-3.5 px-4 text-primary font-semibold">{pr.patientName}</td>
                         <td className="py-3.5 px-4 text-slate-600">{pr.details || "—"}</td>
                         <td className="py-3.5 px-4 text-end">
                           <span className="px-2.5 py-1 text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
@@ -569,7 +569,7 @@ export function App() {
           ) : tab === "prescriptions" ? (
             <DataTableShell
               title={t.prescriptions}
-              icon={<Pill className="w-4 h-4 text-blue-600" />}
+              icon={<Pill className="w-4 h-4 text-primary" />}
               items={prescriptions}
               exportFileName="tbib-prescriptions"
               filterOptions={[
@@ -609,7 +609,7 @@ export function App() {
                         </td>
                         <td
                           onClick={() => handleOpenPatient(rx.patientId, rx.visitId)}
-                          className="py-3.5 px-4 text-blue-700 font-semibold cursor-pointer"
+                          className="py-3.5 px-4 text-primary font-semibold cursor-pointer"
                         >
                           {rx.patientName}
                         </td>
@@ -619,7 +619,7 @@ export function App() {
                         <td className="py-3.5 px-4 text-end">
                           <button
                             onClick={() => setPrintRx(rx)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:border-blue-500 hover:text-blue-600 cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:border-primary hover:text-primary cursor-pointer"
                           >
                             <Printer className="w-3.5 h-3.5" />
                             {t.printPreview}
@@ -713,7 +713,7 @@ export function App() {
               </button>
               <button
                 type="submit"
-                className="px-5 py-2 bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 cursor-pointer"
+                className="px-5 py-2 bg-primary text-white text-xs font-semibold hover:bg-primary-hover cursor-pointer"
               >
                 {t.save}
               </button>

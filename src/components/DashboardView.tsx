@@ -23,7 +23,7 @@ interface Props {
 
 const AVATAR_COLORS = [
   "bg-red-500",
-  "bg-blue-600",
+  "bg-primary",
   "bg-emerald-600",
   "bg-amber-500",
   "bg-indigo-600",
@@ -64,9 +64,9 @@ export const DashboardView: React.FC<Props> = ({
       label: t.visitsPeriod,
       value: stats?.visitsInPeriod ?? 0,
       icon: CalendarDays,
-      iconColor: "text-blue-600",
+      iconColor: "text-primary",
       badgeText: t.visits,
-      badgeClass: "bg-blue-50 text-blue-700 border-blue-200",
+      badgeClass: "bg-primary-soft text-primary border-primary-border",
     },
     {
       label: t.uniquePatientsPeriod,
@@ -138,7 +138,7 @@ export const DashboardView: React.FC<Props> = ({
                   onClick={() => onChangeMonths(opt.m)}
                   className={`px-3.5 py-1.5 transition cursor-pointer border-e border-slate-200 last:border-e-0 ${
                     months === opt.m
-                      ? "bg-blue-600 text-white"
+                      ? "bg-primary text-white"
                       : "text-slate-600 hover:bg-white hover:text-slate-900"
                   }`}
                 >
@@ -187,14 +187,14 @@ export const DashboardView: React.FC<Props> = ({
                 <Bar
                   dataKey="visits"
                   name={t.visits}
-                  fill="#2563eb"
+                  fill="var(--color-primary)"
                   radius={[0, 0, 0, 0]}
                   maxBarSize={18}
                 />
                 <Bar
                   dataKey="uniquePatients"
                   name={t.uniquePatientsPeriod}
-                  fill="#10b981"
+                  fill="var(--color-success)"
                   radius={[0, 0, 0, 0]}
                   maxBarSize={18}
                 />
@@ -207,7 +207,7 @@ export const DashboardView: React.FC<Props> = ({
         <div className="bg-white border border-slate-200 p-5 flex flex-col">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-sm font-bold text-slate-900">{t.recentVisits}</h2>
-            <span className="px-2 py-0.5 text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+            <span className="px-2 py-0.5 text-[11px] font-semibold bg-primary-soft text-primary border border-primary-border">
               {stats?.recentVisits.length ?? 0}
             </span>
           </div>
@@ -222,7 +222,7 @@ export const DashboardView: React.FC<Props> = ({
                 <button
                   key={v.id}
                   onClick={() => onOpenPatient(v.patientId, v.id)}
-                  className="w-full text-start p-3 border border-slate-200 hover:border-blue-400 hover:bg-blue-50/30 transition cursor-pointer flex items-center justify-between gap-3"
+                  className="w-full text-start p-3 border border-slate-200 hover:border-primary hover:bg-primary-soft transition cursor-pointer flex items-center justify-between gap-3"
                 >
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-slate-900 truncate">{v.patientName}</p>
@@ -311,7 +311,7 @@ export const DashboardView: React.FC<Props> = ({
                       </span>
                     </td>
                     <td className="py-3.5 px-4">
-                      <span className="px-2.5 py-1 text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                      <span className="px-2.5 py-1 text-[11px] font-semibold bg-primary-soft text-primary border border-primary-border">
                         {v.proceduresCount ?? 0} actes • {v.prescriptionsCount ?? 0} ord.
                       </span>
                     </td>

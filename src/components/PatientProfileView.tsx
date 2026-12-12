@@ -279,7 +279,7 @@ export const PatientProfileView: React.FC<Props> = ({
             <div className="flex items-center gap-2.5">
               <h2 className="text-xl font-extrabold text-slate-900">{patient.fullName}</h2>
               {ageLabel && (
-                <span className="px-2.5 py-0.5 text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                <span className="px-2.5 py-0.5 text-xs font-semibold bg-primary-soft text-primary border border-primary-border">
                   {ageLabel}
                   {patient.isBirthYearEstimated ? ` (${t.estimatedAge})` : ""}
                 </span>
@@ -310,7 +310,7 @@ export const PatientProfileView: React.FC<Props> = ({
           </button>
           <button
             onClick={handleNewVisit}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-none bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 transition cursor-pointer "
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-none bg-primary text-white text-xs font-semibold hover:bg-primary-hover transition cursor-pointer "
           >
             <Plus className="w-4 h-4" />
             {t.newVisit}
@@ -337,13 +337,13 @@ export const PatientProfileView: React.FC<Props> = ({
                     onClick={() => setSelectedVisitId(v.id)}
                     className={`w-full text-start p-3.5 rounded-none border transition cursor-pointer ${
                       active
-                        ? "border-blue-500 bg-blue-50/60 "
+                        ? "border-primary bg-primary-soft "
                         : "border-slate-100 hover:border-slate-200 hover:bg-slate-50"
                     }`}
                   >
                     <div className="flex items-center justify-between">
                       <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900">
-                        <Calendar className="w-3.5 h-3.5 text-blue-600" />
+                        <Calendar className="w-3.5 h-3.5 text-primary" />
                         {v.visitDate}
                       </span>
                       <span className="text-[11px] text-slate-500">
@@ -367,7 +367,7 @@ export const PatientProfileView: React.FC<Props> = ({
               <p className="text-sm text-slate-500 mb-4">{t.noVisitsYet}</p>
               <button
                 onClick={handleNewVisit}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-none bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 cursor-pointer"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-none bg-primary text-white text-sm font-semibold hover:bg-primary-hover cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 {t.newVisit}
@@ -451,7 +451,7 @@ export const PatientProfileView: React.FC<Props> = ({
                       handleSaveVisitNote(selectedVisit.id, e.target.value, selectedVisit.visitDate)
                     }
                     placeholder="Notes cliniques libres (optionnel)..."
-                    className="w-full px-3.5 py-2.5 rounded-none border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                    className="w-full px-3.5 py-2.5 rounded-none border border-slate-200 text-sm focus:outline-none focus:border-primary"
                   />
                 </div>
               </div>
@@ -501,7 +501,7 @@ export const PatientProfileView: React.FC<Props> = ({
                     </button>
                     <button
                       type="submit"
-                      className="px-4 py-1.5 rounded-none bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 cursor-pointer"
+                      className="px-4 py-1.5 rounded-none bg-primary text-white text-xs font-semibold hover:bg-primary-hover cursor-pointer"
                     >
                       {t.save}
                     </button>
@@ -615,7 +615,7 @@ export const PatientProfileView: React.FC<Props> = ({
                           { name: "", dosage: "", frequency: "", duration: "", instructions: "" },
                         ])
                       }
-                      className="text-xs font-semibold text-blue-600 hover:underline cursor-pointer"
+                      className="text-xs font-semibold text-primary hover:underline cursor-pointer"
                     >
                       + Ajouter une ligne
                     </button>
@@ -657,7 +657,7 @@ export const PatientProfileView: React.FC<Props> = ({
                         <span className="text-sm font-bold text-slate-900">{pr.procedureTypeName}</span>
                         <button
                           onClick={() => setResultModalProcId(pr.id)}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:underline cursor-pointer"
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline cursor-pointer"
                         >
                           <FilePlus2 className="w-3.5 h-3.5" />
                           {t.addResult}
@@ -684,7 +684,7 @@ export const PatientProfileView: React.FC<Props> = ({
                                     const att = attachments.find((a) => a.id === r.attachmentId);
                                     if (att) handleOpenAttachment(att);
                                   }}
-                                  className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-none bg-blue-50 text-blue-700 text-[11px] font-semibold hover:bg-blue-100 cursor-pointer"
+                                  className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-none bg-primary-soft text-primary text-[11px] font-semibold hover:bg-primary-soft cursor-pointer"
                                 >
                                   <Paperclip className="w-3 h-3" />
                                   {r.attachmentName || "Voir fichier"}
@@ -716,7 +716,7 @@ export const PatientProfileView: React.FC<Props> = ({
                       </div>
                       <button
                         onClick={() => setPrintRx(rx)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-none bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:border-blue-300 hover:text-blue-600 transition cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-none bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:border-primary-border hover:text-primary transition cursor-pointer"
                       >
                         <Printer className="w-3.5 h-3.5" />
                         {t.printPreview}
@@ -735,9 +735,9 @@ export const PatientProfileView: React.FC<Props> = ({
                       <button
                         key={att.id}
                         onClick={() => handleOpenAttachment(att)}
-                        className="inline-flex items-center gap-2 px-3 py-2 rounded-none bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 hover:border-blue-300 cursor-pointer"
+                        className="inline-flex items-center gap-2 px-3 py-2 rounded-none bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 hover:border-primary-border cursor-pointer"
                       >
-                        <Paperclip className="w-3.5 h-3.5 text-blue-600" />
+                        <Paperclip className="w-3.5 h-3.5 text-primary" />
                         {att.fileName}
                       </button>
                     ))}
@@ -827,7 +827,7 @@ export const PatientProfileView: React.FC<Props> = ({
               </button>
               <button
                 type="submit"
-                className="px-4 py-1.5 rounded-none bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 cursor-pointer"
+                className="px-4 py-1.5 rounded-none bg-primary text-white text-xs font-semibold hover:bg-primary-hover cursor-pointer"
               >
                 {t.save}
               </button>

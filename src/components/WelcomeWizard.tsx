@@ -239,13 +239,13 @@ export const WelcomeWizard: React.FC<Props> = ({ profile }) => {
                           alt="Logo"
                           className="w-12 h-12 object-contain border border-slate-200 bg-white"
                         />
-                        <span className="text-xs font-semibold text-blue-600">
+                        <span className="text-xs font-semibold text-primary">
                           Changer le logo
                         </span>
                       </div>
                     ) : (
                       <>
-                        <div className="w-9 h-9 bg-blue-50 border border-blue-100 text-blue-600 flex items-center justify-center mb-2">
+                        <div className="w-9 h-9 bg-primary-soft border border-primary-border text-primary flex items-center justify-center mb-2">
                           <Upload className="w-4 h-4" />
                         </div>
                         <span className="text-xs font-semibold text-slate-700">{c.logoHint}</span>
@@ -277,7 +277,7 @@ export const WelcomeWizard: React.FC<Props> = ({ profile }) => {
                       className={`w-full ps-9 pe-3 py-2 border text-xs focus:outline-none ${
                         errors.doctorName
                           ? "border-rose-500 bg-rose-50/40"
-                          : "border-slate-200 focus:border-blue-500"
+                          : "border-slate-200 focus:border-primary"
                       }`}
                     />
                   </div>
@@ -306,7 +306,7 @@ export const WelcomeWizard: React.FC<Props> = ({ profile }) => {
                         className={`w-full ps-9 pe-3 py-2 border text-xs focus:outline-none ${
                           errors.clinicName
                             ? "border-rose-500 bg-rose-50/40"
-                            : "border-slate-200 focus:border-blue-500"
+                            : "border-slate-200 focus:border-primary"
                         }`}
                       />
                     </div>
@@ -327,7 +327,7 @@ export const WelcomeWizard: React.FC<Props> = ({ profile }) => {
                         type="text"
                         value={form.specialty}
                         onChange={(e) => setForm({ ...form, specialty: e.target.value })}
-                        className="w-full ps-9 pe-3 py-2 border border-slate-200 text-xs focus:outline-none focus:border-blue-500"
+                        className="w-full ps-9 pe-3 py-2 border border-slate-200 text-xs focus:outline-none focus:border-primary"
                       />
                     </div>
                   </div>
@@ -354,7 +354,7 @@ export const WelcomeWizard: React.FC<Props> = ({ profile }) => {
                       className={`w-full ps-9 pe-3 py-2 border text-xs focus:outline-none ${
                         errors.phone
                           ? "border-rose-500 bg-rose-50/40"
-                          : "border-slate-200 focus:border-blue-500"
+                          : "border-slate-200 focus:border-primary"
                       }`}
                     />
                   </div>
@@ -373,7 +373,7 @@ export const WelcomeWizard: React.FC<Props> = ({ profile }) => {
                       type="text"
                       value={form.address}
                       onChange={(e) => setForm({ ...form, address: e.target.value })}
-                      className="w-full ps-9 pe-3 py-2 border border-slate-200 text-xs focus:outline-none focus:border-blue-500"
+                      className="w-full ps-9 pe-3 py-2 border border-slate-200 text-xs focus:outline-none focus:border-primary"
                     />
                   </div>
                 </div>
@@ -386,7 +386,7 @@ export const WelcomeWizard: React.FC<Props> = ({ profile }) => {
                     type="text"
                     value={form.headerNote}
                     onChange={(e) => setForm({ ...form, headerNote: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-200 text-xs focus:outline-none focus:border-blue-500"
+                    className="w-full px-3 py-2 border border-slate-200 text-xs focus:outline-none focus:border-primary"
                   />
                 </div>
               </>
@@ -394,9 +394,9 @@ export const WelcomeWizard: React.FC<Props> = ({ profile }) => {
 
             {step === 3 && (
               <>
-                <div className="p-3.5 bg-blue-50 border border-blue-200 flex items-start gap-2.5">
-                  <ShieldCheck className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
-                  <p className="text-xs text-blue-900 leading-relaxed">{c.planNote}</p>
+                <div className="p-3.5 bg-primary-soft border border-primary-border flex items-start gap-2.5">
+                  <ShieldCheck className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                  <p className="text-xs text-foreground leading-relaxed">{c.planNote}</p>
                 </div>
 
                 <label className="flex items-center gap-2.5 text-xs font-semibold text-slate-800 cursor-pointer pt-1">
@@ -419,7 +419,7 @@ export const WelcomeWizard: React.FC<Props> = ({ profile }) => {
                         type="text"
                         value={form.autoBackupPath}
                         onChange={(e) => setForm({ ...form, autoBackupPath: e.target.value })}
-                        className="w-full ps-9 pe-3 py-2 border border-slate-200 text-xs focus:outline-none focus:border-blue-500"
+                        className="w-full ps-9 pe-3 py-2 border border-slate-200 text-xs focus:outline-none focus:border-primary"
                       />
                     </div>
                   </div>
@@ -438,7 +438,7 @@ export const WelcomeWizard: React.FC<Props> = ({ profile }) => {
                           autoBackupKeepCount: parseInt(e.target.value, 10) || 7,
                         })
                       }
-                      className="w-full px-3 py-2 border border-slate-200 text-xs focus:outline-none focus:border-blue-500"
+                      className="w-full px-3 py-2 border border-slate-200 text-xs focus:outline-none focus:border-primary"
                     />
                   </div>
                 </div>
@@ -464,7 +464,7 @@ export const WelcomeWizard: React.FC<Props> = ({ profile }) => {
                 <button
                   type="button"
                   onClick={handleNext}
-                  className="inline-flex items-center gap-2 px-5 py-2 bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 cursor-pointer"
+                  className="inline-flex items-center gap-2 px-5 py-2 bg-primary text-white text-xs font-semibold hover:bg-primary-hover cursor-pointer"
                 >
                   {c.continueBtn}
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -473,7 +473,7 @@ export const WelcomeWizard: React.FC<Props> = ({ profile }) => {
                 <button
                   type="submit"
                   disabled={updateProfile.isPending}
-                  className="inline-flex items-center gap-2 px-5 py-2 bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 disabled:opacity-50 cursor-pointer"
+                  className="inline-flex items-center gap-2 px-5 py-2 bg-primary text-white text-xs font-semibold hover:bg-primary-hover disabled:opacity-50 cursor-pointer"
                 >
                   <Check className="w-3.5 h-3.5" />
                   {c.finishBtn}
@@ -485,7 +485,7 @@ export const WelcomeWizard: React.FC<Props> = ({ profile }) => {
       </div>
 
       {/* Right/End Blue Stepper Sidebar */}
-      <aside className="w-full lg:w-[360px] shrink-0 bg-blue-600 text-white p-6 sm:p-8 flex flex-col justify-between order-1 lg:order-2">
+      <aside className="w-full lg:w-[360px] shrink-0 bg-primary text-white p-6 sm:p-8 flex flex-col justify-between order-1 lg:order-2">
         <div>
           <div className="flex items-center justify-between gap-3 pb-8">
             <div className="flex items-center gap-2.5">
@@ -493,15 +493,15 @@ export const WelcomeWizard: React.FC<Props> = ({ profile }) => {
               <span className="text-base font-extrabold tracking-tight">Tbib</span>
             </div>
 
-            <div className="inline-flex items-center border border-white/25 bg-blue-700/50 text-[11px] font-bold">
-              <Globe className="w-3.5 h-3.5 mx-2 text-blue-100" />
+            <div className="inline-flex items-center border border-white/25 bg-primary-deep/60 text-[11px] font-bold">
+              <Globe className="w-3.5 h-3.5 mx-2 text-primary-foreground/85" />
               {(["fr", "ar", "en"] as Language[]).map((l) => (
                 <button
                   key={l}
                   type="button"
                   onClick={() => handleLangChange(l)}
                   className={`px-2 py-1 uppercase cursor-pointer border-s border-white/20 ${
-                    lang === l ? "bg-white text-blue-700" : "text-blue-100 hover:bg-blue-500/40"
+                    lang === l ? "bg-white text-primary" : "text-primary-foreground/85 hover:bg-primary-soft0/40"
                   }`}
                 >
                   {l}
@@ -512,7 +512,7 @@ export const WelcomeWizard: React.FC<Props> = ({ profile }) => {
 
           <div className="space-y-1 mb-8">
             <h2 className="text-lg font-extrabold">{c.brandTitle}</h2>
-            <p className="text-xs text-blue-100">{c.brandSub}</p>
+            <p className="text-xs text-primary-foreground/85">{c.brandSub}</p>
           </div>
 
           <div className="space-y-6">
@@ -522,22 +522,22 @@ export const WelcomeWizard: React.FC<Props> = ({ profile }) => {
               return (
                 <div key={s.num} className="relative flex items-center gap-3.5">
                   {idx < steps.length - 1 && (
-                    <div className="absolute start-4 top-8 w-px h-6 bg-blue-400/50" />
+                    <div className="absolute start-4 top-8 w-px h-6 bg-primary-foreground/30" />
                   )}
                   <div
                     className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-extrabold shrink-0 transition ${
                       isActive
-                        ? "bg-white text-blue-700"
+                        ? "bg-white text-primary"
                         : isDone
                         ? "bg-emerald-400 text-slate-900"
-                        : "bg-blue-500/60 text-blue-100 border border-blue-400/50"
+                        : "bg-primary-soft0/60 text-primary-foreground/85 border border-primary-foreground/30"
                     }`}
                   >
                     {isDone ? <Check className="w-4 h-4" /> : s.num}
                   </div>
                   <span
                     className={`text-sm font-semibold ${
-                      isActive ? "text-white" : "text-blue-100/80"
+                      isActive ? "text-white" : "text-primary-foreground/80"
                     }`}
                   >
                     {s.label}
@@ -548,7 +548,7 @@ export const WelcomeWizard: React.FC<Props> = ({ profile }) => {
           </div>
         </div>
 
-        <p className="text-[11px] text-blue-100/80 pt-8 hidden lg:block">
+        <p className="text-[11px] text-primary-foreground/80 pt-8 hidden lg:block">
           Offline-First • SQLite • AES-256-GCM
         </p>
       </aside>

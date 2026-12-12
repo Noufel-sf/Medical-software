@@ -152,7 +152,7 @@ export const SettingsView: React.FC<Props> = ({ profile, t }) => {
       {/* DentDz-style Clinic Header + Blue Plan Banner */}
       <div className="bg-white border border-slate-200 p-5 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-full bg-blue-600 text-white font-extrabold text-base flex items-center justify-center shrink-0">
+          <div className="w-12 h-12 rounded-full bg-primary text-white font-extrabold text-base flex items-center justify-center shrink-0">
             {form.doctorName.slice(0, 2).toUpperCase()}
           </div>
           <div>
@@ -167,20 +167,20 @@ export const SettingsView: React.FC<Props> = ({ profile, t }) => {
         )}
       </div>
 
-      <div className="bg-blue-600 text-white p-5 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-primary text-white p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-sm font-bold">{t.offlineReady}</p>
-          <p className="text-xs text-blue-100 mt-0.5">{t.cloudBackupReady} — SQLite local + AES-256-GCM</p>
+          <p className="text-xs text-primary-foreground/85 mt-0.5">{t.cloudBackupReady} — SQLite local + AES-256-GCM</p>
         </div>
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={reopenOnboarding}
-            className="bg-blue-700 hover:bg-blue-800 border border-blue-400/50 text-white px-3 py-1.5 text-xs font-semibold cursor-pointer"
+            className="bg-primary-hover hover:bg-primary-deep border border-primary-foreground/30 text-white px-3 py-1.5 text-xs font-semibold cursor-pointer"
           >
             Assistant d'accueil
           </button>
-          <span className="bg-white text-blue-700 px-3.5 py-1.5 text-xs font-bold">
+          <span className="bg-white text-primary px-3.5 py-1.5 text-xs font-bold">
             Actif
           </span>
         </div>
@@ -298,7 +298,7 @@ export const SettingsView: React.FC<Props> = ({ profile, t }) => {
 
           <button
             type="submit"
-            className="px-5 py-2 rounded-none bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 cursor-pointer"
+            className="px-5 py-2 rounded-none bg-primary text-white text-sm font-semibold hover:bg-primary-hover cursor-pointer"
           >
             {t.save}
           </button>
@@ -331,7 +331,7 @@ export const SettingsView: React.FC<Props> = ({ profile, t }) => {
             />
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-none bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-none bg-primary text-white text-xs font-semibold hover:bg-primary-hover cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               Ajouter
@@ -376,7 +376,7 @@ export const SettingsView: React.FC<Props> = ({ profile, t }) => {
                 <div className="flex items-center gap-2">
                   <p className="text-sm font-bold text-slate-900">{tpl.title}</p>
                   {tpl.isDefault && (
-                    <span className="px-2 py-0.5 text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                    <span className="px-2 py-0.5 text-[10px] font-bold bg-primary-soft text-primary border border-primary-border">
                       Par défaut
                     </span>
                   )}
@@ -400,7 +400,7 @@ export const SettingsView: React.FC<Props> = ({ profile, t }) => {
                   type="button"
                   onClick={() => startEditTemplate(tpl)}
                   title="Modifier ce modèle"
-                  className="p-1.5 text-slate-400 hover:text-blue-600 cursor-pointer"
+                  className="p-1.5 text-slate-400 hover:text-primary cursor-pointer"
                 >
                   <Edit3 className="w-4 h-4" />
                 </button>
@@ -506,13 +506,13 @@ export const SettingsView: React.FC<Props> = ({ profile, t }) => {
                   { name: "", dosage: "", frequency: "", duration: "", instructions: "" },
                 ])
               }
-              className="text-xs font-semibold text-blue-600 hover:underline cursor-pointer"
+              className="text-xs font-semibold text-primary hover:underline cursor-pointer"
             >
               + Ajouter médicament
             </button>
             <button
               type="submit"
-              className="px-4 py-2 rounded-none bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 cursor-pointer"
+              className="px-4 py-2 rounded-none bg-primary text-white text-xs font-semibold hover:bg-primary-hover cursor-pointer"
             >
               Enregistrer le modèle
             </button>

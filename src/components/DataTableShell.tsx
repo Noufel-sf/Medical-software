@@ -121,7 +121,7 @@ export function DataTableShell<T>({
                   }}
                   className={`inline-flex items-center gap-2 px-3 py-1.5 border text-xs font-semibold transition cursor-pointer ${
                     filterVal !== "all"
-                      ? "border-blue-500 bg-blue-50 text-blue-700"
+                      ? "border-primary bg-primary-soft text-primary"
                       : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                   }`}
                 >
@@ -143,7 +143,7 @@ export function DataTableShell<T>({
                         }}
                         className={`w-full text-start px-3.5 py-2 text-xs font-medium border-b border-slate-100 last:border-none cursor-pointer ${
                           filterVal === opt.value
-                            ? "bg-blue-50 text-blue-700 font-bold"
+                            ? "bg-primary-soft text-primary font-bold"
                             : "text-slate-700 hover:bg-slate-50"
                         }`}
                       >

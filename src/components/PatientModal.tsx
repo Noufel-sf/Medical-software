@@ -121,7 +121,7 @@ export const PatientModal: React.FC<Props> = ({ initial, t, onSave, onClose }) =
                 className={`w-full px-3 py-1.5 border text-xs focus:outline-none ${
                   fieldErrors.fullName
                     ? "border-rose-500 bg-rose-50/40 focus:border-rose-600"
-                    : "border-slate-200 focus:border-blue-500"
+                    : "border-slate-200 focus:border-primary"
                 }`}
               />
               {fieldErrors.fullName && (
@@ -140,7 +140,7 @@ export const PatientModal: React.FC<Props> = ({ initial, t, onSave, onClose }) =
                     type="button"
                     onClick={() => setAgeMode("age")}
                     className={`px-2 py-0.5 font-medium transition cursor-pointer ${
-                      ageMode === "age" ? "bg-white text-blue-600" : "text-slate-600"
+                      ageMode === "age" ? "bg-white text-primary" : "text-slate-600"
                     }`}
                   >
                     {t.age}
@@ -149,7 +149,7 @@ export const PatientModal: React.FC<Props> = ({ initial, t, onSave, onClose }) =
                     type="button"
                     onClick={() => setAgeMode("dob")}
                     className={`px-2 py-0.5 font-medium transition cursor-pointer ${
-                      ageMode === "dob" ? "bg-white text-blue-600" : "text-slate-600"
+                      ageMode === "dob" ? "bg-white text-primary" : "text-slate-600"
                     }`}
                   >
                     {t.birthDate}
@@ -171,7 +171,7 @@ export const PatientModal: React.FC<Props> = ({ initial, t, onSave, onClose }) =
                       }}
                       placeholder="Ex: 34"
                       className={`w-24 px-2.5 py-1.5 border bg-white text-xs focus:outline-none ${
-                        fieldErrors.age ? "border-rose-500 bg-rose-50/40" : "border-slate-200 focus:border-blue-500"
+                        fieldErrors.age ? "border-rose-500 bg-rose-50/40" : "border-slate-200 focus:border-primary"
                       }`}
                     />
                     <span className="text-[11px] text-slate-500">
@@ -194,7 +194,7 @@ export const PatientModal: React.FC<Props> = ({ initial, t, onSave, onClose }) =
                       if (fieldErrors.birthDate) setFieldErrors((p) => ({ ...p, birthDate: "" }));
                     }}
                     className={`w-full px-2.5 py-1.5 border bg-white text-xs focus:outline-none ${
-                      fieldErrors.birthDate ? "border-rose-500 bg-rose-50/40" : "border-slate-200 focus:border-blue-500"
+                      fieldErrors.birthDate ? "border-rose-500 bg-rose-50/40" : "border-slate-200 focus:border-primary"
                     }`}
                   />
                   {fieldErrors.birthDate && (
@@ -212,7 +212,7 @@ export const PatientModal: React.FC<Props> = ({ initial, t, onSave, onClose }) =
                 <select
                   value={gender}
                   onChange={(e) => setGender(e.target.value)}
-                  className="w-full px-2.5 py-1.5 border border-slate-200 text-xs bg-white focus:outline-none focus:border-blue-500"
+                  className="w-full px-2.5 py-1.5 border border-slate-200 text-xs bg-white focus:outline-none focus:border-primary"
                 >
                   <option value="">—</option>
                   <option value="M">{t.male}</option>
@@ -234,7 +234,7 @@ export const PatientModal: React.FC<Props> = ({ initial, t, onSave, onClose }) =
                   className={`w-full px-2.5 py-1.5 border text-xs focus:outline-none ${
                     fieldErrors.phone
                       ? "border-rose-500 bg-rose-50/40 focus:border-rose-600"
-                      : "border-slate-200 focus:border-blue-500"
+                      : "border-slate-200 focus:border-primary"
                   }`}
                 />
                 {fieldErrors.phone && (
@@ -251,7 +251,7 @@ export const PatientModal: React.FC<Props> = ({ initial, t, onSave, onClose }) =
                 type="text"
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
-                className="w-full px-3 py-1.5 border border-slate-200 text-xs focus:outline-none focus:border-blue-500"
+                className="w-full px-3 py-1.5 border border-slate-200 text-xs focus:outline-none focus:border-primary"
               />
             </div>
 
@@ -263,7 +263,7 @@ export const PatientModal: React.FC<Props> = ({ initial, t, onSave, onClose }) =
                 rows={2}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                className="w-full px-3 py-1.5 border border-slate-200 text-xs focus:outline-none focus:border-blue-500"
+                className="w-full px-3 py-1.5 border border-slate-200 text-xs focus:outline-none focus:border-primary"
               />
             </div>
           </div>
@@ -279,7 +279,7 @@ export const PatientModal: React.FC<Props> = ({ initial, t, onSave, onClose }) =
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-1.5 bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 disabled:opacity-50 transition cursor-pointer"
+              className="px-4 py-1.5 bg-primary text-white text-xs font-semibold hover:bg-primary-hover disabled:opacity-50 transition cursor-pointer"
             >
               {t.save}
             </button>

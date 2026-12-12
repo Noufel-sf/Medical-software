@@ -57,7 +57,7 @@ export const PrescriptionPrintModal: React.FC<Props> = ({
           <div className="flex items-center gap-2">
             <button
               onClick={() => window.print()}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-none bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 transition cursor-pointer "
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-none bg-primary text-white text-sm font-semibold hover:bg-primary-hover transition cursor-pointer "
             >
               <Printer className="w-4 h-4" />
               {t.printNow}
@@ -76,7 +76,7 @@ export const PrescriptionPrintModal: React.FC<Props> = ({
           <div className="border border-slate-200 rounded-none p-8 print:border-none print:p-0 min-h-[680px] flex flex-col justify-between bg-white">
             <div>
               {/* Clinic / Doctor Header */}
-              <div className="flex items-start justify-between gap-6 pb-6 border-b-2 border-blue-600">
+              <div className="flex items-start justify-between gap-6 pb-6 border-b-2 border-primary">
                 <div className="flex items-center gap-4">
                   {profile.logoBase64 ? (
                     <img
@@ -89,7 +89,7 @@ export const PrescriptionPrintModal: React.FC<Props> = ({
                   )}
                   <div>
                     <h1 className="text-xl font-extrabold text-slate-900">{profile.doctorName}</h1>
-                    <p className="text-sm font-semibold text-blue-600">{profile.specialty}</p>
+                    <p className="text-sm font-semibold text-primary">{profile.specialty}</p>
                     {profile.clinicName && (
                       <p className="text-xs text-slate-600 mt-0.5">{profile.clinicName}</p>
                     )}
@@ -132,7 +132,7 @@ export const PrescriptionPrintModal: React.FC<Props> = ({
 
               {/* Title */}
               <div className="mt-8 mb-5 text-center">
-                <h2 className="text-lg font-extrabold tracking-wide uppercase text-slate-900 underline decoration-blue-500/60 underline-offset-8">
+                <h2 className="text-lg font-extrabold tracking-wide uppercase text-slate-900 underline decoration-primary/60 underline-offset-8">
                   Ordonnance Médicale
                 </h2>
               </div>
@@ -148,7 +148,7 @@ export const PrescriptionPrintModal: React.FC<Props> = ({
                       <p className="text-sm font-bold text-slate-900">
                         {idx + 1}. {med.name}{" "}
                         {med.dosage && (
-                          <span className="font-semibold text-blue-700">— {med.dosage}</span>
+                          <span className="font-semibold text-primary">— {med.dosage}</span>
                         )}
                       </p>
                       {med.instructions && (
