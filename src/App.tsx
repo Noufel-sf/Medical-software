@@ -26,6 +26,7 @@ import {
 import { SettingsView } from "./components/SettingsView";
 import { TbibLogo } from "./components/TbibLogo";
 import { ToastContainer } from "./components/Toast";
+import { WelcomeWizard } from "./components/WelcomeWizard";
 import {
   useCreatePatient,
   useCreateVisit,
@@ -50,6 +51,7 @@ export function App() {
     activePatientId,
     activeVisitId,
     sidebarOpen,
+    onboardingCompleted,
     patientModalOpen,
     editingPatient,
     printRx,
@@ -166,6 +168,15 @@ export function App() {
   const currentTitle = activePatientId
     ? patients.find((p) => p.id === activePatientId)?.fullName ?? t.patients
     : navItems.find((n) => n.id === tab)?.label ?? t.dashboard;
+
+  if (!onboardingCompleted && profile) {
+    return (
+      <>
+        <WelcomeWizard profile={profile} />
+        <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+      </>
+    );
+  }
 
   return (
     <div className="min-h-screen flex bg-slate-50 text-slate-900">

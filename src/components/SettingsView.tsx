@@ -25,6 +25,7 @@ interface Props {
 export const SettingsView: React.FC<Props> = ({ profile, t }) => {
   const qc = useQueryClient();
   const notify = useAppStore((s) => s.notify);
+  const reopenOnboarding = useAppStore((s) => s.reopenOnboarding);
   const { data: procTypes = [] } = useProcedureTypes();
   const { data: templates = [] } = usePrescriptionTemplates();
   const updateProfile = useUpdateDoctorProfile();
@@ -171,9 +172,18 @@ export const SettingsView: React.FC<Props> = ({ profile, t }) => {
           <p className="text-sm font-bold">{t.offlineReady}</p>
           <p className="text-xs text-blue-100 mt-0.5">{t.cloudBackupReady} — SQLite local + AES-256-GCM</p>
         </div>
-        <span className="bg-white text-blue-700 px-3.5 py-1.5 text-xs font-bold">
-          Actif
-        </span>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={reopenOnboarding}
+            className="bg-blue-700 hover:bg-blue-800 border border-blue-400/50 text-white px-3 py-1.5 text-xs font-semibold cursor-pointer"
+          >
+            Assistant d'accueil
+          </button>
+          <span className="bg-white text-blue-700 px-3.5 py-1.5 text-xs font-bold">
+            Actif
+          </span>
+        </div>
       </div>
 
       {/* Doctor / Clinic Profile */}

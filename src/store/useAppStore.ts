@@ -17,6 +17,7 @@ interface AppStoreState {
   activePatientId: string | null;
   activeVisitId: string | undefined;
   sidebarOpen: boolean;
+  onboardingCompleted: boolean;
 
   patientModalOpen: boolean;
   editingPatient: Patient | null;
@@ -30,6 +31,8 @@ interface AppStoreState {
   openPatient: (patientId: string, visitId?: string) => void;
   closePatient: () => void;
   toggleSidebar: () => void;
+  completeOnboarding: () => void;
+  reopenOnboarding: () => void;
 
   openNewPatientModal: () => void;
   openEditPatientModal: (patient: Patient) => void;
@@ -51,12 +54,21 @@ const getInitialSidebar = (): boolean => {
   }
 };
 
+const getInitialOnboarding = (): boolean => {
+  try {
+    return localStorage.getItem("tbib_onboarding_completed") === "true";
+  } catch {
+    return false;
+  }
+};
+
 export const useAppStore = create<AppStoreState>((set) => ({
   tab: "dashboard",
   months: 1,
   activePatientId: null,
   activeVisitId: undefined,
   sidebarOpen: getInitialSidebar(),
+  onboardingCompleted: getInitialOnboarding(),
 
   patientModalOpen: false,
   editingPatient: null,
@@ -81,6 +93,24 @@ export const useAppStore = create<AppStoreState>((set) => ({
       }
       return { sidebarOpen: next };
     }),
+
+  completeOnboarding: () => {
+    try {
+      localStorage.setItem("tbib_onboarding_completed", "true");
+    } catch {
+      // ignore
+    }
+    set({ onboardingCompleted: true });
+  },
+
+  reopenOnboarding: () => {
+    try {
+      localStorage.setItem("tbib_onboarding_completed", "false");
+    } catch {
+      // ignore
+    }
+    set({ onboardingCompleted: false });
+  },
 
   openNewPatientModal: () => set({ editingPatient: null, patientModalOpen: true }),
   openEditPatientModal: (patient) =>
