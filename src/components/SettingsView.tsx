@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { Edit3, Plus, Star, Trash2 } from "lucide-react";
 import { tbibApi } from "../api/tbibApi";
 import type {
   DoctorProfile,
@@ -22,11 +22,13 @@ export const SettingsView: React.FC<Props> = ({ profile, t, onProfileUpdated }) 
   const [newProcCat, setNewProcCat] = useState("");
 
   const [templates, setTemplates] = useState<PrescriptionTemplate[]>([]);
+  const [editingTplId, setEditingTplId] = useState<string | undefined>(undefined);
   const [tplTitle, setTplTitle] = useState("");
   const [tplMeds, setTplMeds] = useState<MedicationItem[]>([
     { name: "", dosage: "", frequency: "", duration: "", instructions: "" },
   ]);
   const [tplNotes, setTplNotes] = useState("");
+  const [tplIsDefault, setTplIsDefault] = useState(false);
   const [savedBanner, setSavedBanner] = useState(false);
 
   const loadConfig = async () => {
@@ -80,15 +82,42 @@ export const SettingsView: React.FC<Props> = ({ profile, t, onProfileUpdated }) 
     e.preventDefault();
     if (!tplTitle.trim()) return;
     await tbibApi.savePrescriptionTemplate({
+      id: editingTplId,
       title: tplTitle.trim(),
       specialtyTag: form.specialty,
       medications: tplMeds.filter((m) => m.name.trim() !== ""),
       notes: tplNotes.trim(),
-      isDefault: false,
+      isDefault: tplIsDefault,
     });
+    setEditingTplId(undefined);
     setTplTitle("");
     setTplMeds([{ name: "", dosage: "", frequency: "", duration: "", instructions: "" }]);
     setTplNotes("");
+    setTplIsDefault(false);
+    await loadConfig();
+  };
+
+  const startEditTemplate = (tpl: PrescriptionTemplate) => {
+    setEditingTplId(tpl.id);
+    setTplTitle(tpl.title);
+    setTplMeds(
+      tpl.medications.length > 0
+        ? JSON.parse(JSON.stringify(tpl.medications))
+        : [{ name: "", dosage: "", frequency: "", duration: "", instructions: "" }]
+    );
+    setTplNotes(tpl.notes);
+    setTplIsDefault(tpl.isDefault);
+  };
+
+  const handleSetDefaultTemplate = async (tpl: PrescriptionTemplate) => {
+    await tbibApi.savePrescriptionTemplate({
+      id: tpl.id,
+      title: tpl.title,
+      specialtyTag: tpl.specialtyTag,
+      medications: tpl.medications,
+      notes: tpl.notes,
+      isDefault: true,
+    });
     await loadConfig();
   };
 
@@ -263,29 +292,76 @@ export const SettingsView: React.FC<Props> = ({ profile, t, onProfileUpdated }) 
           {templates.map((tpl) => (
             <div
               key={tpl.id}
-              className="p-3.5 rounded-none bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3"
+              className="p-3.5 rounded-none bg-slate-50 border border-slate-200 flex items-center justify-between gap-3"
             >
               <div>
-                <p className="text-sm font-bold text-slate-900">{tpl.title}</p>
-                <p className="text-xs text-slate-500">
+                <div className="flex items-center gap-2">
+                  <p className="text-sm font-bold text-slate-900">{tpl.title}</p>
+                  {tpl.isDefault && (
+                    <span className="px-2 py-0.5 text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                      Par défaut
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-slate-500 mt-0.5">
                   {tpl.medications.map((m) => m.name).join(" • ")}
                 </p>
               </div>
-              <button
-                onClick={async () => {
-                  await tbibApi.deletePrescriptionTemplate(tpl.id);
-                  await loadConfig();
-                }}
-                className="p-1.5 text-slate-400 hover:text-red-600 cursor-pointer"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
+              <div className="flex items-center gap-1.5">
+                {!tpl.isDefault && (
+                  <button
+                    type="button"
+                    onClick={() => handleSetDefaultTemplate(tpl)}
+                    title="Définir par défaut"
+                    className="p-1.5 text-slate-400 hover:text-amber-500 cursor-pointer"
+                  >
+                    <Star className="w-4 h-4" />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => startEditTemplate(tpl)}
+                  title="Modifier ce modèle"
+                  className="p-1.5 text-slate-400 hover:text-blue-600 cursor-pointer"
+                >
+                  <Edit3 className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await tbibApi.deletePrescriptionTemplate(tpl.id);
+                    await loadConfig();
+                  }}
+                  className="p-1.5 text-slate-400 hover:text-red-600 cursor-pointer"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
             </div>
           ))}
         </div>
 
         <form onSubmit={handleAddTemplate} className="pt-3 border-t border-slate-100 space-y-3">
-          <p className="text-xs font-bold text-slate-700">Nouveau modèle d'ordonnance</p>
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-bold text-slate-700">
+              {editingTplId ? "Modifier le modèle d'ordonnance" : "Nouveau modèle d'ordonnance"}
+            </p>
+            {editingTplId && (
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingTplId(undefined);
+                  setTplTitle("");
+                  setTplMeds([{ name: "", dosage: "", frequency: "", duration: "", instructions: "" }]);
+                  setTplNotes("");
+                  setTplIsDefault(false);
+                }}
+                className="text-xs text-slate-500 hover:underline cursor-pointer"
+              >
+                Annuler la modification
+              </button>
+            )}
+          </div>
           <input
             type="text"
             value={tplTitle}
