@@ -176,8 +176,10 @@ export function App() {
     <div className="min-h-screen flex bg-slate-50 text-slate-900">
       {/* DentDz-style Sharp Collapsible Sidebar */}
       <aside
-        className={`no-print shrink-0 bg-white border-slate-200 overflow-hidden transition-all duration-300 ease-in-out ${
-          sidebarOpen ? "w-60 border-e opacity-100" : "w-0 border-e-0 opacity-0"
+        aria-hidden={!sidebarOpen}
+        style={{ width: sidebarOpen ? 240 : 0 }}
+        className={`no-print shrink-0 min-w-0 bg-white border-slate-200 overflow-hidden transition-[width,opacity] duration-300 ease-in-out ${
+          sidebarOpen ? "border-e opacity-100" : "border-e-0 opacity-0 pointer-events-none"
         }`}
       >
         <div className="w-60 h-full flex flex-col justify-between">
@@ -241,16 +243,18 @@ export function App() {
         {/* DentDz-style Top Header Bar */}
         <header className="no-print sticky top-0 z-30 h-14 bg-white border-b border-slate-200 px-6 flex items-center justify-between gap-4">
           <div className="flex items-center gap-4 min-w-0 flex-1">
-            {!sidebarOpen && (
-              <button
-                type="button"
-                onClick={toggleSidebar}
-                title="Ouvrir le menu"
-                className="p-1.5 border border-slate-200 bg-slate-50 text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition cursor-pointer shrink-0"
-              >
-                <PanelLeft className="w-4 h-4" />
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={toggleSidebar}
+              title={sidebarOpen ? "Fermer le menu" : "Ouvrir le menu"}
+              className={`border border-slate-200 bg-slate-50 text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-all duration-300 cursor-pointer shrink-0 overflow-hidden ${
+                sidebarOpen
+                  ? "w-0 p-0 border-0 opacity-0 pointer-events-none -me-4"
+                  : "w-8 h-8 flex items-center justify-center opacity-100"
+              }`}
+            >
+              <PanelLeft className="w-4 h-4" />
+            </button>
             <h2 className="text-base font-bold text-slate-900 shrink-0">{currentTitle}</h2>
 
             <div className="relative flex-1 max-w-sm">
