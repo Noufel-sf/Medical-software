@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import type { ToastItem, ToastKind } from "../components/Toast";
-import type { Patient, Prescription } from "../types";
+import type { Prescription } from "../types";
 
 export type NavTab =
   | "dashboard"
@@ -19,8 +19,6 @@ interface AppStoreState {
   sidebarOpen: boolean;
   onboardingCompleted: boolean;
 
-  patientModalOpen: boolean;
-  editingPatient: Patient | null;
   printRx: Prescription | null;
   quickVisitOpen: boolean;
 
@@ -29,14 +27,12 @@ interface AppStoreState {
   setTab: (tab: NavTab) => void;
   setMonths: (months: number) => void;
   openPatient: (patientId: string, visitId?: string) => void;
+  openNewPatientPage: () => void;
   closePatient: () => void;
   toggleSidebar: () => void;
   completeOnboarding: () => void;
   reopenOnboarding: () => void;
 
-  openNewPatientModal: () => void;
-  openEditPatientModal: (patient: Patient) => void;
-  closePatientModal: () => void;
   setPrintRx: (rx: Prescription | null) => void;
   setQuickVisitOpen: (open: boolean) => void;
   closeAllModals: () => void;
@@ -70,8 +66,6 @@ export const useAppStore = create<AppStoreState>((set) => ({
   sidebarOpen: getInitialSidebar(),
   onboardingCompleted: getInitialOnboarding(),
 
-  patientModalOpen: false,
-  editingPatient: null,
   printRx: null,
   quickVisitOpen: false,
 
@@ -81,6 +75,7 @@ export const useAppStore = create<AppStoreState>((set) => ({
   setMonths: (months) => set({ months }),
   openPatient: (patientId, visitId) =>
     set({ activePatientId: patientId, activeVisitId: visitId }),
+  openNewPatientPage: () => set({ activePatientId: "new", activeVisitId: undefined }),
   closePatient: () => set({ activePatientId: null, activeVisitId: undefined }),
 
   toggleSidebar: () =>
@@ -112,16 +107,10 @@ export const useAppStore = create<AppStoreState>((set) => ({
     set({ onboardingCompleted: false });
   },
 
-  openNewPatientModal: () => set({ editingPatient: null, patientModalOpen: true }),
-  openEditPatientModal: (patient) =>
-    set({ editingPatient: patient, patientModalOpen: true }),
-  closePatientModal: () => set({ patientModalOpen: false, editingPatient: null }),
   setPrintRx: (printRx) => set({ printRx }),
   setQuickVisitOpen: (quickVisitOpen) => set({ quickVisitOpen }),
   closeAllModals: () =>
     set({
-      patientModalOpen: false,
-      editingPatient: null,
       printRx: null,
       quickVisitOpen: false,
     }),

@@ -20,7 +20,6 @@ import { BackupSettingsView } from "./components/BackupSettingsView";
 import { ConfirmModal } from "./components/ConfirmModal";
 import { DashboardView, getAvatarColor, getInitials } from "./components/DashboardView";
 import { DataTableShell } from "./components/DataTableShell";
-import { PatientModal } from "./components/PatientModal";
 import { PatientProfileView } from "./components/PatientProfileView";
 import {
   computePatientAgeLabel,
@@ -31,7 +30,6 @@ import { TbibLogo } from "./components/TbibLogo";
 import { ToastContainer } from "./components/Toast";
 import { WelcomeWizard } from "./components/WelcomeWizard";
 import {
-  useCreatePatient,
   useCreateVisit,
   useDashboardStats,
   useDeletePatient,
@@ -40,12 +38,11 @@ import {
   usePrescriptions,
   useProcedures,
   useUpdateDoctorProfile,
-  useUpdatePatient,
   useVisits,
 } from "./hooks/useTbibQueries";
 import { translations } from "./i18n";
 import { useAppStore, type NavTab } from "./store/useAppStore";
-import type { CreatePatientInput, Language } from "./types";
+import type { Language } from "./types";
 
 export function App() {
   // Zustand client state
@@ -56,19 +53,15 @@ export function App() {
     activeVisitId,
     sidebarOpen,
     onboardingCompleted,
-    patientModalOpen,
-    editingPatient,
     printRx,
     quickVisitOpen,
     toasts,
     setTab,
     setMonths,
     openPatient,
+    openNewPatientPage,
     closePatient,
     toggleSidebar,
-    openNewPatientModal,
-    openEditPatientModal,
-    closePatientModal,
     setPrintRx,
     setQuickVisitOpen,
     closeAllModals,
@@ -94,8 +87,6 @@ export function App() {
   const { data: procedures = [] } = useProcedures();
   const { data: prescriptions = [] } = usePrescriptions();
 
-  const createPatient = useCreatePatient();
-  const updatePatient = useUpdatePatient();
   const deletePatient = useDeletePatient();
   const createVisit = useCreateVisit();
   const updateProfile = useUpdateDoctorProfile();
@@ -129,18 +120,6 @@ export function App() {
     setSearchFocused(false);
   };
 
-  const handleSavePatient = async (input: CreatePatientInput) => {
-    if (editingPatient) {
-      await updatePatient.mutateAsync({ ...input, id: editingPatient.id });
-      notify("success", `Dossier de ${input.fullName} mis à jour.`);
-    } else {
-      const created = await createPatient.mutateAsync(input);
-      openPatient(created.id);
-      notify("success", `Patient ${created.fullName} ajouté.`);
-    }
-    closePatientModal();
-  };
-
   const handleQuickLang = async (nextLang: Language) => {
     if (!profile) return;
     await updateProfile.mutateAsync({ ...profile, language: nextLang });
@@ -171,9 +150,12 @@ export function App() {
     { id: "settings", label: t.settings, icon: Settings },
   ];
 
-  const currentTitle = activePatientId
-    ? patients.find((p) => p.id === activePatientId)?.fullName ?? t.patients
-    : navItems.find((n) => n.id === tab)?.label ?? t.dashboard;
+  const currentTitle =
+    activePatientId === "new"
+      ? t.addPatient
+      : activePatientId
+      ? patients.find((p) => p.id === activePatientId)?.fullName ?? t.patients
+      : navItems.find((n) => n.id === tab)?.label ?? t.dashboard;
 
   if (!onboardingCompleted && profile) {
     return (
@@ -331,7 +313,7 @@ export function App() {
 
           <div className="flex items-center gap-2.5 shrink-0">
             <button
-              onClick={openNewPatientModal}
+              onClick={openNewPatientPage}
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-primary text-white text-xs font-semibold hover:bg-primary-hover transition cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
@@ -364,7 +346,6 @@ export function App() {
               profile={profile}
               t={t}
               onBack={closePatient}
-              onEditPatient={openEditPatientModal}
             />
           ) : tab === "dashboard" ? (
             <DashboardView
@@ -447,7 +428,7 @@ export function App() {
                           <div className="inline-flex items-center gap-1.5">
                             <button
                               type="button"
-                              onClick={() => openEditPatientModal(p)}
+                              onClick={() => openPatient(p.id)}
                               title="Modifier"
                               className="p-1.5 border border-border bg-surface text-slate-600 hover:text-primary hover:border-primary transition cursor-pointer"
                             >
@@ -661,15 +642,6 @@ export function App() {
           ) : null}
         </main>
       </div>
-
-      {patientModalOpen && (
-        <PatientModal
-          initial={editingPatient}
-          t={t}
-          onSave={handleSavePatient}
-          onClose={closePatientModal}
-        />
-      )}
 
       {printRx && profile && (
         <PrescriptionPrintModal
