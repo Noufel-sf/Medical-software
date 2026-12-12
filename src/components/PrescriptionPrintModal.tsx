@@ -1,6 +1,7 @@
 import React from "react";
 import { Printer, X } from "lucide-react";
 import type { DoctorProfile, Patient, Prescription } from "../types";
+import { TbibLogo } from "./TbibLogo";
 
 interface Props {
   prescription: Prescription;
@@ -81,12 +82,10 @@ export const PrescriptionPrintModal: React.FC<Props> = ({
                     <img
                       src={profile.logoBase64}
                       alt="Logo"
-                      className="w-16 h-16 object-contain rounded-none border border-slate-100"
+                      className="w-12 h-12 object-contain rounded-none border border-slate-100"
                     />
                   ) : (
-                    <div className="w-14 h-14 rounded-none bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 font-extrabold text-xl">
-                      Rx
-                    </div>
+                    <TbibLogo size="md" />
                   )}
                   <div>
                     <h1 className="text-xl font-extrabold text-slate-900">{profile.doctorName}</h1>

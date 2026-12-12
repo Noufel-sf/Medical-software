@@ -24,6 +24,7 @@ import {
   PrescriptionPrintModal,
 } from "./components/PrescriptionPrintModal";
 import { SettingsView } from "./components/SettingsView";
+import { TbibLogo } from "./components/TbibLogo";
 import { ToastContainer } from "./components/Toast";
 import {
   useCreatePatient,
@@ -180,9 +181,7 @@ export function App() {
           <div>
             <div className="h-14 px-4 border-b border-slate-200 flex items-center justify-between">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-7 h-7 bg-blue-600 text-white flex items-center justify-center font-extrabold text-sm shrink-0">
-                  T
-                </div>
+                <TbibLogo size="sm" />
                 <span className="text-base font-extrabold tracking-tight text-slate-900 truncate">
                   {t.appTitle}
                 </span>
