@@ -9,7 +9,18 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Activity, CalendarDays, Clock, FileText, MoreHorizontal, Stethoscope, Users } from "lucide-react";
+import {
+  Activity,
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  FileText,
+  MoreHorizontal,
+  Pill,
+  Stethoscope,
+  Users,
+} from "lucide-react";
 import type { DashboardStats, Visit } from "../types";
 import { DataTableShell } from "./DataTableShell";
 
@@ -51,6 +62,17 @@ export const DashboardView: React.FC<Props> = ({
   onOpenPatient,
   t,
 }) => {
+  const [feedPage, setFeedPage] = React.useState(1);
+  const feedItems = stats?.recentVisits ?? [];
+  const feedPageSize = 4;
+  const feedTotalPages = Math.max(1, Math.ceil(feedItems.length / feedPageSize));
+  const safeFeedPage = Math.min(feedPage, feedTotalPages);
+  const visibleFeed = feedItems.slice(
+    (safeFeedPage - 1) * feedPageSize,
+    safeFeedPage * feedPageSize
+  );
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayCount = feedItems.filter((v) => v.visitDate === todayStr).length;
   const kpis = [
     {
       label: t.totalPatients,
@@ -203,43 +225,110 @@ export const DashboardView: React.FC<Props> = ({
           </div>
         </div>
 
-        {/* Right Side Recent Activity Feed */}
-        <div className="bg-white border border-slate-200 p-5 flex flex-col">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-sm font-bold text-slate-900">{t.recentVisits}</h2>
-            <span className="px-2 py-0.5 text-[11px] font-semibold bg-primary-soft text-primary border border-primary-border">
-              {stats?.recentVisits.length ?? 0}
-            </span>
+        {/* Right Side Paginated Activity Feed (DentDz card style) */}
+        <div className="bg-surface border border-border p-5 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between gap-2 mb-4">
+              <h2 className="text-sm font-bold text-foreground">Activité du jour</h2>
+              <span className="px-2.5 py-0.5 text-[11px] font-semibold bg-primary-soft text-primary border border-primary-border">
+                {todayCount} aujourd'hui
+              </span>
+            </div>
+
+            {!feedItems.length ? (
+              <div className="flex flex-col items-center justify-center text-center py-12 text-muted">
+                <FileText className="w-8 h-8 mb-2 opacity-60" />
+                <p className="text-sm">{t.noVisitsYet}</p>
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {visibleFeed.map((v: Visit) => {
+                  const hasProc = (v.proceduresCount ?? 0) > 0;
+                  const hasRx = (v.prescriptionsCount ?? 0) > 0;
+                  const cardBorder = hasProc
+                    ? "border-warning-border bg-warning-soft/25"
+                    : hasRx
+                    ? "border-success-border bg-success-soft/20"
+                    : "border-border bg-surface";
+                  return (
+                    <button
+                      key={v.id}
+                      onClick={() => onOpenPatient(v.patientId, v.id)}
+                      className={`w-full text-start p-3 border hover:border-primary transition cursor-pointer space-y-2 ${cardBorder}`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-foreground truncate">
+                          {v.patientName}
+                          {v.note ? ` — ${v.note}` : ""}
+                        </span>
+                        <span className="px-2 py-0.5 text-[10px] font-semibold bg-surface-subtle text-muted shrink-0">
+                          {v.visitDate === todayStr ? v.createdAt.slice(11, 16) : v.visitDate}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 text-[11px]">
+                        <span className="inline-flex items-center gap-1.5 text-muted">
+                          {hasProc ? (
+                            <Stethoscope className="w-3.5 h-3.5 text-warning" />
+                          ) : hasRx ? (
+                            <Pill className="w-3.5 h-3.5 text-success" />
+                          ) : (
+                            <FileText className="w-3.5 h-3.5 text-primary" />
+                          )}
+                          {hasProc
+                            ? "Acte médical"
+                            : hasRx
+                            ? "Ordonnance"
+                            : "Consultation"}
+                        </span>
+
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {hasRx && (
+                            <span className="font-bold text-success">
+                              +{v.prescriptionsCount} ord.
+                            </span>
+                          )}
+                          {hasProc && (
+                            <span className="px-1.5 py-0.5 text-[10px] font-bold bg-warning-soft text-warning border border-warning-border">
+                              {v.proceduresCount} acte(s)
+                            </span>
+                          )}
+                          {!hasProc && !hasRx && (
+                            <span className="font-semibold text-primary">Visite</span>
+                          )}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
-          {!stats?.recentVisits.length ? (
-            <div className="flex-1 flex flex-col items-center justify-center text-center py-8 text-slate-400">
-              <FileText className="w-8 h-8 mb-2 opacity-60" />
-              <p className="text-sm">{t.noVisitsYet}</p>
+
+          {/* Card Footer Pagination */}
+          <div className="pt-3 mt-4 border-t border-border flex items-center justify-between">
+            <span className="text-[11px] font-medium text-muted">
+              Page {safeFeedPage} de {feedTotalPages}
+            </span>
+            <div className="inline-flex items-center gap-1">
+              <button
+                type="button"
+                disabled={safeFeedPage <= 1}
+                onClick={() => setFeedPage((p) => Math.max(1, p - 1))}
+                className="w-7 h-7 border border-border bg-surface flex items-center justify-center text-slate-600 hover:bg-surface-subtle disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                disabled={safeFeedPage >= feedTotalPages}
+                onClick={() => setFeedPage((p) => Math.min(feedTotalPages, p + 1))}
+                className="w-7 h-7 border border-border bg-surface flex items-center justify-center text-slate-600 hover:bg-surface-subtle disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+              >
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
             </div>
-          ) : (
-            <div className="space-y-2.5 overflow-y-auto">
-              {stats.recentVisits.slice(0, 5).map((v: Visit) => (
-                <button
-                  key={v.id}
-                  onClick={() => onOpenPatient(v.patientId, v.id)}
-                  className="w-full text-start p-3 border border-slate-200 hover:border-primary hover:bg-primary-soft transition cursor-pointer flex items-center justify-between gap-3"
-                >
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold text-slate-900 truncate">{v.patientName}</p>
-                    <p className="text-[11px] text-slate-500 truncate mt-0.5">
-                      {v.note || "Consultation"}
-                    </p>
-                  </div>
-                  <div className="text-end shrink-0">
-                    <span className="text-[11px] font-semibold text-slate-600">{v.visitDate}</span>
-                    <p className="text-[10px] font-semibold text-emerald-700 mt-0.5">
-                      {v.proceduresCount ?? 0} actes • {v.prescriptionsCount ?? 0} ord.
-                    </p>
-                  </div>
-                </button>
-              ))}
-            </div>
-          )}
+          </div>
         </div>
       </div>
 
