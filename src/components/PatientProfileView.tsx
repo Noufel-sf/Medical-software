@@ -38,6 +38,7 @@ import type {
   Prescription,
 } from "../types";
 import { computePatientAgeLabel, PrescriptionPrintModal } from "./PrescriptionPrintModal";
+import { ConfirmModal } from "./ConfirmModal";
 
 interface Props {
   patientId: string;
@@ -105,6 +106,11 @@ export const PatientProfileView: React.FC<Props> = ({
   const [printRx, setPrintRx] = useState<Prescription | null>(null);
   const [previewAtt, setPreviewAtt] = useState<{ att: Attachment; dataUrl: string } | null>(null);
   const [noteSavedBadge, setNoteSavedBadge] = useState(false);
+  const [confirmState, setConfirmState] = useState<
+    | { type: "visit"; visitId: string }
+    | { type: "patient" }
+    | null
+  >(null);
 
   useEffect(() => {
     if (!selectedVisitId && visits.length > 0) {
@@ -120,19 +126,27 @@ export const PatientProfileView: React.FC<Props> = ({
     notify("success", "Nouvelle visite créée.");
   };
 
-  const handleDeleteVisit = async (visitId: string) => {
-    if (!window.confirm("Supprimer cette visite et ses actes/ordonnances associés ?")) return;
-    await deleteVisit.mutateAsync(visitId);
-    if (selectedVisitId === visitId) setSelectedVisitId(null);
-    notify("info", "Visite supprimée.");
+  const handleDeleteVisit = (visitId: string) => {
+    setConfirmState({ type: "visit", visitId });
   };
 
-  const handleDeletePatient = async () => {
+  const handleDeletePatient = () => {
     if (!patient) return;
-    if (!window.confirm(`Supprimer le dossier de ${patient.fullName} et tout son historique ?`)) return;
-    await deletePatient.mutateAsync(patient.id);
-    notify("info", `Dossier de ${patient.fullName} supprimé.`);
-    onBack();
+    setConfirmState({ type: "patient" });
+  };
+
+  const executeConfirm = async () => {
+    if (!confirmState) return;
+    if (confirmState.type === "visit") {
+      await deleteVisit.mutateAsync(confirmState.visitId);
+      if (selectedVisitId === confirmState.visitId) setSelectedVisitId(null);
+      notify("info", "Visite supprimée.");
+    } else if (confirmState.type === "patient" && patient) {
+      await deletePatient.mutateAsync(patient.id);
+      notify("info", `Dossier de ${patient.fullName} supprimé.`);
+      onBack();
+    }
+    setConfirmState(null);
   };
 
   const handleSaveVisitNote = async (visitId: string, note: string, visitDate: string) => {
@@ -874,6 +888,25 @@ export const PatientProfileView: React.FC<Props> = ({
           onClose={() => setPrintRx(null)}
         />
       )}
+
+      <ConfirmModal
+        open={confirmState !== null}
+        title={
+          confirmState?.type === "patient"
+            ? "Supprimer le dossier patient"
+            : "Supprimer la visite"
+        }
+        message={
+          confirmState?.type === "patient"
+            ? `Êtes-vous sûr de vouloir supprimer le dossier de ${patient.fullName} et tout son historique médical ? Cette action est irréversible.`
+            : "Êtes-vous sûr de vouloir supprimer cette visite ainsi que ses actes et ordonnances associés ?"
+        }
+        confirmLabel="Supprimer"
+        cancelLabel={t.cancel}
+        variant="danger"
+        onConfirm={executeConfirm}
+        onCancel={() => setConfirmState(null)}
+      />
     </div>
   );
 };
