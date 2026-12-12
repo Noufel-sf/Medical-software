@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   CalendarDays,
   ChevronRight,
+  Edit3,
   Globe,
   HardDriveDownload,
   LayoutDashboard,
@@ -12,9 +13,11 @@ import {
   Search,
   Settings,
   Stethoscope,
+  Trash2,
   Users,
 } from "lucide-react";
 import { BackupSettingsView } from "./components/BackupSettingsView";
+import { ConfirmModal } from "./components/ConfirmModal";
 import { DashboardView, getAvatarColor, getInitials } from "./components/DashboardView";
 import { DataTableShell } from "./components/DataTableShell";
 import { PatientModal } from "./components/PatientModal";
@@ -31,6 +34,7 @@ import {
   useCreatePatient,
   useCreateVisit,
   useDashboardStats,
+  useDeletePatient,
   useDoctorProfile,
   usePatients,
   usePrescriptions,
@@ -78,6 +82,7 @@ export function App() {
   const [quickVisitPatientId, setQuickVisitPatientId] = useState("");
   const [quickVisitDate, setQuickVisitDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [quickVisitNote, setQuickVisitNote] = useState("");
+  const [deletingPatient, setDeletingPatient] = useState<{ id: string; fullName: string } | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   // TanStack React Query server state
@@ -91,6 +96,7 @@ export function App() {
 
   const createPatient = useCreatePatient();
   const updatePatient = useUpdatePatient();
+  const deletePatient = useDeletePatient();
   const createVisit = useCreateVisit();
   const updateProfile = useUpdateDoctorProfile();
 
@@ -173,7 +179,23 @@ export function App() {
     return (
       <>
         <WelcomeWizard profile={profile} />
-        <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+        <ConfirmModal
+        open={deletingPatient !== null}
+        title="Supprimer le dossier patient"
+        message={`Êtes-vous sûr de vouloir supprimer le dossier de ${deletingPatient?.fullName ?? ""} et tout son historique médical ? Cette action est irréversible.`}
+        confirmLabel="Supprimer"
+        cancelLabel={t.cancel}
+        variant="danger"
+        onConfirm={async () => {
+          if (!deletingPatient) return;
+          await deletePatient.mutateAsync(deletingPatient.id);
+          notify("info", `Dossier de ${deletingPatient.fullName} supprimé.`);
+          setDeletingPatient(null);
+        }}
+        onCancel={() => setDeletingPatient(null)}
+      />
+
+      <ToastContainer toasts={toasts} onDismiss={dismissToast} />
       </>
     );
   }
@@ -388,7 +410,8 @@ export function App() {
                       <th className="py-3 px-4 text-start">{t.age}</th>
                       <th className="py-3 px-4 text-start">{t.phone}</th>
                       <th className="py-3 px-4 text-start">{t.address}</th>
-                      <th className="py-3 px-4 text-end">{t.visits}</th>
+                      <th className="py-3 px-4 text-start">{t.visits}</th>
+                      <th className="py-3 px-4 text-end">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200 text-xs">
@@ -415,10 +438,30 @@ export function App() {
                         </td>
                         <td className="py-3.5 px-4 text-slate-600">{p.phone || "—"}</td>
                         <td className="py-3.5 px-4 text-slate-600">{p.address || "—"}</td>
-                        <td className="py-3.5 px-4 text-end">
+                        <td className="py-3.5 px-4">
                           <span className="px-2.5 py-1 text-[11px] font-semibold bg-primary-soft text-primary border border-primary-border">
                             {p.visitCount ?? 0} {t.visits}
                           </span>
+                        </td>
+                        <td className="py-3.5 px-4 text-end" onClick={(e) => e.stopPropagation()}>
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => openEditPatientModal(p)}
+                              title="Modifier"
+                              className="p-1.5 border border-border bg-surface text-slate-600 hover:text-primary hover:border-primary transition cursor-pointer"
+                            >
+                              <Edit3 className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setDeletingPatient({ id: p.id, fullName: p.fullName })}
+                              title="Supprimer"
+                              className="p-1.5 border border-border bg-surface text-danger hover:bg-danger-soft hover:border-danger-border transition cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -701,6 +744,22 @@ export function App() {
           </form>
         </div>
       )}
+
+      <ConfirmModal
+        open={deletingPatient !== null}
+        title="Supprimer le dossier patient"
+        message={`Êtes-vous sûr de vouloir supprimer le dossier de ${deletingPatient?.fullName ?? ""} et tout son historique médical ? Cette action est irréversible.`}
+        confirmLabel="Supprimer"
+        cancelLabel={t.cancel}
+        variant="danger"
+        onConfirm={async () => {
+          if (!deletingPatient) return;
+          await deletePatient.mutateAsync(deletingPatient.id);
+          notify("info", `Dossier de ${deletingPatient.fullName} supprimé.`);
+          setDeletingPatient(null);
+        }}
+        onCancel={() => setDeletingPatient(null)}
+      />
 
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
     </div>

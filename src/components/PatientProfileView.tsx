@@ -18,7 +18,6 @@ import {
   useCreatePrescription,
   useCreateProcedure,
   useCreateVisit,
-  useDeletePatient,
   useDeleteVisit,
   usePatient,
   usePrescriptions,
@@ -72,7 +71,6 @@ export const PatientProfileView: React.FC<Props> = ({
   const createVisit = useCreateVisit();
   const updateVisit = useUpdateVisit();
   const deleteVisit = useDeleteVisit();
-  const deletePatient = useDeletePatient();
   const createProcedure = useCreateProcedure();
   const addProcedureResult = useAddProcedureResult();
   const createPrescription = useCreatePrescription();
@@ -106,11 +104,7 @@ export const PatientProfileView: React.FC<Props> = ({
   const [printRx, setPrintRx] = useState<Prescription | null>(null);
   const [previewAtt, setPreviewAtt] = useState<{ att: Attachment; dataUrl: string } | null>(null);
   const [noteSavedBadge, setNoteSavedBadge] = useState(false);
-  const [confirmState, setConfirmState] = useState<
-    | { type: "visit"; visitId: string }
-    | { type: "patient" }
-    | null
-  >(null);
+  const [confirmVisitId, setConfirmVisitId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!selectedVisitId && visits.length > 0) {
@@ -127,26 +121,15 @@ export const PatientProfileView: React.FC<Props> = ({
   };
 
   const handleDeleteVisit = (visitId: string) => {
-    setConfirmState({ type: "visit", visitId });
+    setConfirmVisitId(visitId);
   };
 
-  const handleDeletePatient = () => {
-    if (!patient) return;
-    setConfirmState({ type: "patient" });
-  };
-
-  const executeConfirm = async () => {
-    if (!confirmState) return;
-    if (confirmState.type === "visit") {
-      await deleteVisit.mutateAsync(confirmState.visitId);
-      if (selectedVisitId === confirmState.visitId) setSelectedVisitId(null);
-      notify("info", "Visite supprimée.");
-    } else if (confirmState.type === "patient" && patient) {
-      await deletePatient.mutateAsync(patient.id);
-      notify("info", `Dossier de ${patient.fullName} supprimé.`);
-      onBack();
-    }
-    setConfirmState(null);
+  const executeConfirmDeleteVisit = async () => {
+    if (!confirmVisitId) return;
+    await deleteVisit.mutateAsync(confirmVisitId);
+    if (selectedVisitId === confirmVisitId) setSelectedVisitId(null);
+    notify("info", "Visite supprimée.");
+    setConfirmVisitId(null);
   };
 
   const handleSaveVisitNote = async (visitId: string, note: string, visitDate: string) => {
@@ -314,13 +297,6 @@ export const PatientProfileView: React.FC<Props> = ({
           >
             <Edit3 className="w-3.5 h-3.5" />
             Modifier
-          </button>
-          <button
-            onClick={handleDeletePatient}
-            title="Supprimer le patient"
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-none border border-slate-200 text-xs font-semibold text-rose-600 hover:bg-rose-50 hover:border-rose-200 transition cursor-pointer"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
           </button>
           <button
             onClick={handleNewVisit}
@@ -890,22 +866,14 @@ export const PatientProfileView: React.FC<Props> = ({
       )}
 
       <ConfirmModal
-        open={confirmState !== null}
-        title={
-          confirmState?.type === "patient"
-            ? "Supprimer le dossier patient"
-            : "Supprimer la visite"
-        }
-        message={
-          confirmState?.type === "patient"
-            ? `Êtes-vous sûr de vouloir supprimer le dossier de ${patient.fullName} et tout son historique médical ? Cette action est irréversible.`
-            : "Êtes-vous sûr de vouloir supprimer cette visite ainsi que ses actes et ordonnances associés ?"
-        }
+        open={confirmVisitId !== null}
+        title="Supprimer la visite"
+        message="Êtes-vous sûr de vouloir supprimer cette visite ainsi que ses actes et ordonnances associés ?"
         confirmLabel="Supprimer"
         cancelLabel={t.cancel}
         variant="danger"
-        onConfirm={executeConfirm}
-        onCancel={() => setConfirmState(null)}
+        onConfirm={executeConfirmDeleteVisit}
+        onCancel={() => setConfirmVisitId(null)}
       />
     </div>
   );
