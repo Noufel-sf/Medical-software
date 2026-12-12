@@ -1,8 +1,9 @@
 import React from "react";
 import {
-  Area,
-  AreaChart,
+  Bar,
+  BarChart,
   CartesianGrid,
+  Legend,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -149,20 +150,11 @@ export const DashboardView: React.FC<Props> = ({
 
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart
+              <BarChart
                 data={stats?.series ?? []}
                 margin={{ top: 8, right: 8, left: -20, bottom: 0 }}
+                barGap={2}
               >
-                <defs>
-                  <linearGradient id="visitsGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#2563eb" stopOpacity={0.22} />
-                    <stop offset="95%" stopColor="#2563eb" stopOpacity={0.02} />
-                  </linearGradient>
-                  <linearGradient id="patientsGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.16} />
-                    <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                 <XAxis
                   dataKey="date"
@@ -179,6 +171,7 @@ export const DashboardView: React.FC<Props> = ({
                   tickLine={false}
                 />
                 <Tooltip
+                  cursor={{ fill: "#f1f5f9" }}
                   contentStyle={{
                     borderRadius: "0px",
                     border: "1px solid #e2e8f0",
@@ -186,25 +179,26 @@ export const DashboardView: React.FC<Props> = ({
                     fontSize: "12px",
                   }}
                 />
-                <Area
-                  type="monotone"
+                <Legend
+                  iconType="square"
+                  iconSize={10}
+                  wrapperStyle={{ fontSize: "11px", paddingTop: "8px" }}
+                />
+                <Bar
                   dataKey="visits"
                   name={t.visits}
-                  stroke="#2563eb"
-                  strokeWidth={2}
-                  fillOpacity={1}
-                  fill="url(#visitsGrad)"
+                  fill="#2563eb"
+                  radius={[0, 0, 0, 0]}
+                  maxBarSize={18}
                 />
-                <Area
-                  type="monotone"
+                <Bar
                   dataKey="uniquePatients"
                   name={t.uniquePatientsPeriod}
-                  stroke="#10b981"
-                  strokeWidth={1.8}
-                  fillOpacity={1}
-                  fill="url(#patientsGrad)"
+                  fill="#10b981"
+                  radius={[0, 0, 0, 0]}
+                  maxBarSize={18}
                 />
-              </AreaChart>
+              </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
