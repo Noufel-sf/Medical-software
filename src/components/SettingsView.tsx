@@ -221,10 +221,28 @@ export const SettingsView: React.FC<Props> = ({ profile, t, onProfileUpdated }) 
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
-          <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-none border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
-            Logo du cabinet (optionnel)
-            <input type="file" accept="image/*" className="hidden" onChange={handleLogoUpload} />
-          </label>
+          <div className="flex items-center gap-3">
+            {form.logoBase64 && (
+              <img
+                src={form.logoBase64}
+                alt="Logo"
+                className="w-10 h-10 object-contain border border-slate-200 bg-slate-50"
+              />
+            )}
+            <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-none border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
+              Logo du cabinet (optionnel)
+              <input type="file" accept="image/*" className="hidden" onChange={handleLogoUpload} />
+            </label>
+            {form.logoBase64 && (
+              <button
+                type="button"
+                onClick={() => setForm({ ...form, logoBase64: null })}
+                className="text-xs font-semibold text-rose-600 hover:underline cursor-pointer"
+              >
+                Retirer
+              </button>
+            )}
+          </div>
 
           <button
             type="submit"

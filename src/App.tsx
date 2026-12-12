@@ -67,6 +67,10 @@ export function App() {
   const [patientModalOpen, setPatientModalOpen] = useState(false);
   const [editingPatient, setEditingPatient] = useState<Patient | null>(null);
   const [printRx, setPrintRx] = useState<Prescription | null>(null);
+  const [quickVisitOpen, setQuickVisitOpen] = useState(false);
+  const [quickVisitPatientId, setQuickVisitPatientId] = useState("");
+  const [quickVisitDate, setQuickVisitDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [quickVisitNote, setQuickVisitNote] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(() => {
     try {
       const saved = localStorage.getItem("tbib_sidebar_open");
@@ -156,6 +160,16 @@ export function App() {
     if (!profile) return;
     const updated = await tbibApi.updateDoctorProfile({ ...profile, language: nextLang });
     setProfile(updated);
+  };
+
+  const handleQuickVisitSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!quickVisitPatientId) return;
+    const created = await tbibApi.createVisit(quickVisitPatientId, quickVisitDate, quickVisitNote);
+    setQuickVisitOpen(false);
+    setQuickVisitNote("");
+    await refreshData();
+    handleOpenPatient(created.patientId, created.id);
   };
 
   const navItems: { id: NavTab; label: string; icon: React.ElementType }[] = [
@@ -292,7 +306,21 @@ export function App() {
             </div>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                setQuickVisitPatientId(patients[0]?.id ?? "");
+                setQuickVisitDate(new Date().toISOString().slice(0, 10));
+                setQuickVisitNote("");
+                setQuickVisitOpen(true);
+              }}
+              disabled={patients.length === 0}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-slate-200 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50 disabled:opacity-40 transition cursor-pointer"
+            >
+              <CalendarDays className="w-3.5 h-3.5 text-blue-600" />
+              {t.newVisit}
+            </button>
             <button
               onClick={() => {
                 setEditingPatient(null);
@@ -661,6 +689,65 @@ export function App() {
           t={t}
           onClose={() => setPrintRx(null)}
         />
+      )}
+
+      {quickVisitOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+          <form
+            onSubmit={handleQuickVisitSubmit}
+            className="bg-white border border-slate-200 w-full max-w-md p-6 space-y-4"
+          >
+            <h3 className="text-base font-bold text-slate-900">{t.newVisit}</h3>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Patient</label>
+              <select
+                value={quickVisitPatientId}
+                onChange={(e) => setQuickVisitPatientId(e.target.value)}
+                className="w-full px-3 py-2 border border-slate-200 text-sm bg-white"
+              >
+                {patients.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.fullName}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">{t.visitDate}</label>
+              <input
+                type="date"
+                value={quickVisitDate}
+                onChange={(e) => setQuickVisitDate(e.target.value)}
+                className="w-full px-3 py-2 border border-slate-200 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">{t.visitNote}</label>
+              <textarea
+                rows={3}
+                value={quickVisitNote}
+                onChange={(e) => setQuickVisitNote(e.target.value)}
+                placeholder="Note clinique libre (optionnel)..."
+                className="w-full px-3 py-2 border border-slate-200 text-sm"
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setQuickVisitOpen(false)}
+                className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
+              >
+                {t.cancel}
+              </button>
+              <button
+                type="submit"
+                className="px-5 py-2 bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 cursor-pointer"
+              >
+                {t.save}
+              </button>
+            </div>
+          </form>
+        </div>
       )}
     </div>
   );

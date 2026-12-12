@@ -1203,6 +1203,68 @@ pub fn run() {
             fs::create_dir_all(&default_backup_dir).ok();
 
             let conn = db::init_db(&db_path).expect("Failed to initialize SQLite database");
+
+            // Plan 1: Automatic daily local backup on startup if enabled
+            if let Ok((enabled, path_str, keep_count)) = conn.query_row(
+                "SELECT auto_backup_enabled, auto_backup_path, auto_backup_keep_count FROM doctor_profile WHERE id = 1",
+                [],
+                |r| Ok((r.get::<_, i64>(0)? != 0, r.get::<_, String>(1)?, r.get::<_, i64>(2)?)),
+            ) {
+                if enabled {
+                    let today_prefix = Utc::now().format("%Y-%m-%d").to_string();
+                    let already_today: bool = conn
+                        .query_row(
+                            "SELECT COUNT(*) > 0 FROM backup_metadata WHERE backup_type = 'local_auto' AND created_at LIKE ?1",
+                            params![format!("{today_prefix}%")],
+                            |r| r.get(0),
+                        )
+                        .unwrap_or(false);
+                    if !already_today {
+                        let target_dir = if path_str.trim().is_empty() {
+                            default_backup_dir.clone()
+                        } else {
+                            PathBuf::from(path_str)
+                        };
+                        let stamp = Utc::now().format("%Y%m%d_%H%M%S").to_string();
+                        let dest = target_dir.join(format!("tbib_backup_{stamp}.zip"));
+                        if let Ok((size, checksum)) =
+                            backup::create_local_zip_backup(&conn, &attachments_dir, &dest)
+                        {
+                            let _ = conn.execute(
+                                "INSERT INTO backup_metadata (id, backup_type, file_path, size_bytes, checksum_sha256, is_encrypted, status, created_at)
+                                 VALUES (?1, 'local_auto', ?2, ?3, ?4, 0, 'completed', ?5)",
+                                params![
+                                    Uuid::new_v4().to_string(),
+                                    dest.to_string_lossy().to_string(),
+                                    size,
+                                    checksum,
+                                    now_iso()
+                                ],
+                            );
+                            let keep = keep_count.max(1) as usize;
+                            if let Ok(entries) = fs::read_dir(&target_dir) {
+                                let mut zips: Vec<PathBuf> = entries
+                                    .flatten()
+                                    .map(|e| e.path())
+                                    .filter(|p| {
+                                        p.file_name()
+                                            .and_then(|n| n.to_str())
+                                            .map(|n| n.starts_with("tbib_backup_") && n.ends_with(".zip"))
+                                            .unwrap_or(false)
+                                    })
+                                    .collect();
+                                zips.sort();
+                                if zips.len() > keep {
+                                    for old in zips.into_iter().take(zips.len() - keep) {
+                                        let _ = fs::remove_file(old);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             app.manage(AppState {
                 db: Mutex::new(conn),
                 db_path,
