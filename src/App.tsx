@@ -184,13 +184,13 @@ export function App() {
       <aside
         aria-hidden={!sidebarOpen}
         style={{ width: sidebarOpen ? 240 : 0 }}
-        className={`no-print shrink-0 min-w-0 bg-white border-slate-200 overflow-hidden transition-[width,opacity] duration-300 ease-in-out ${
+        className={`no-print sticky top-0 h-screen shrink-0 min-w-0 bg-white border-slate-200 overflow-hidden transition-[width,opacity] duration-300 ease-in-out ${
           sidebarOpen ? "border-e opacity-100" : "border-e-0 opacity-0 pointer-events-none"
         }`}
       >
         <div className="w-60 h-full flex flex-col justify-between">
-          <div>
-            <div className="h-14 px-4 border-b border-slate-200 flex items-center justify-between">
+          <div className="flex flex-col min-h-0 flex-1">
+            <div className="h-14 px-4 border-b border-slate-200 flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2.5 min-w-0">
                 <TbibLogo size="sm" />
                 <span className="text-base font-extrabold tracking-tight text-slate-900 truncate">
@@ -207,7 +207,7 @@ export function App() {
               </button>
             </div>
 
-            <nav className="py-3 space-y-0.5">
+            <nav className="py-3 space-y-0.5 flex-1 overflow-y-auto">
               {navItems.map((item) => {
                 const Icon = item.icon;
                 const active = !activePatientId && tab === item.id;
