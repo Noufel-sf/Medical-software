@@ -1,27 +1,37 @@
 import React, { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Edit3, Plus, Star, Trash2 } from "lucide-react";
 import { tbibApi } from "../api/tbibApi";
+import {
+  tbibKeys,
+  usePrescriptionTemplates,
+  useProcedureTypes,
+  useUpdateDoctorProfile,
+} from "../hooks/useTbibQueries";
+import { useAppStore } from "../store/useAppStore";
 import type {
   DoctorProfile,
   Language,
   MedicationItem,
   PrescriptionTemplate,
-  ProcedureType,
 } from "../types";
 
 interface Props {
   profile: DoctorProfile;
   t: Record<string, string>;
-  onProfileUpdated: (p: DoctorProfile) => void;
 }
 
-export const SettingsView: React.FC<Props> = ({ profile, t, onProfileUpdated }) => {
+export const SettingsView: React.FC<Props> = ({ profile, t }) => {
+  const qc = useQueryClient();
+  const notify = useAppStore((s) => s.notify);
+  const { data: procTypes = [] } = useProcedureTypes();
+  const { data: templates = [] } = usePrescriptionTemplates();
+  const updateProfile = useUpdateDoctorProfile();
+
   const [form, setForm] = useState<DoctorProfile>(profile);
-  const [procTypes, setProcTypes] = useState<ProcedureType[]>([]);
   const [newProcName, setNewProcName] = useState("");
   const [newProcCat, setNewProcCat] = useState("");
 
-  const [templates, setTemplates] = useState<PrescriptionTemplate[]>([]);
   const [editingTplId, setEditingTplId] = useState<string | undefined>(undefined);
   const [tplTitle, setTplTitle] = useState("");
   const [tplMeds, setTplMeds] = useState<MedicationItem[]>([
@@ -31,28 +41,15 @@ export const SettingsView: React.FC<Props> = ({ profile, t, onProfileUpdated }) 
   const [tplIsDefault, setTplIsDefault] = useState(false);
   const [savedBanner, setSavedBanner] = useState(false);
 
-  const loadConfig = async () => {
-    const [pts, tpls] = await Promise.all([
-      tbibApi.listProcedureTypes(),
-      tbibApi.listPrescriptionTemplates(),
-    ]);
-    setProcTypes(pts);
-    setTemplates(tpls);
-  };
-
   useEffect(() => {
     setForm(profile);
   }, [profile]);
 
-  useEffect(() => {
-    loadConfig();
-  }, []);
-
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    const updated = await tbibApi.updateDoctorProfile(form);
-    onProfileUpdated(updated);
+    await updateProfile.mutateAsync(form);
     setSavedBanner(true);
+    notify("success", "Profil clinique enregistré.");
     setTimeout(() => setSavedBanner(false), 2500);
   };
 
@@ -75,7 +72,8 @@ export const SettingsView: React.FC<Props> = ({ profile, t, onProfileUpdated }) 
     });
     setNewProcName("");
     setNewProcCat("");
-    await loadConfig();
+    qc.invalidateQueries({ queryKey: tbibKeys.procedureTypes });
+    notify("success", "Type d'acte ajouté.");
   };
 
   const handleAddTemplate = async (e: React.FormEvent) => {
@@ -94,7 +92,8 @@ export const SettingsView: React.FC<Props> = ({ profile, t, onProfileUpdated }) 
     setTplMeds([{ name: "", dosage: "", frequency: "", duration: "", instructions: "" }]);
     setTplNotes("");
     setTplIsDefault(false);
-    await loadConfig();
+    qc.invalidateQueries({ queryKey: tbibKeys.templates });
+    notify("success", "Modèle d'ordonnance enregistré.");
   };
 
   const startEditTemplate = (tpl: PrescriptionTemplate) => {
@@ -118,7 +117,8 @@ export const SettingsView: React.FC<Props> = ({ profile, t, onProfileUpdated }) 
       notes: tpl.notes,
       isDefault: true,
     });
-    await loadConfig();
+    qc.invalidateQueries({ queryKey: tbibKeys.templates });
+    notify("success", `« ${tpl.title} » défini par défaut.`);
   };
 
   return (
@@ -291,7 +291,7 @@ export const SettingsView: React.FC<Props> = ({ profile, t, onProfileUpdated }) 
               <button
                 onClick={async () => {
                   await tbibApi.deleteProcedureType(pt.id);
-                  await loadConfig();
+                  qc.invalidateQueries({ queryKey: tbibKeys.procedureTypes });
                 }}
                 className="text-slate-400 hover:text-red-600 cursor-pointer"
               >
@@ -348,7 +348,7 @@ export const SettingsView: React.FC<Props> = ({ profile, t, onProfileUpdated }) 
                   type="button"
                   onClick={async () => {
                     await tbibApi.deletePrescriptionTemplate(tpl.id);
-                    await loadConfig();
+                    qc.invalidateQueries({ queryKey: tbibKeys.templates });
                   }}
                   className="p-1.5 text-slate-400 hover:text-red-600 cursor-pointer"
                 >

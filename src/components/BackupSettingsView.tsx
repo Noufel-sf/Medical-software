@@ -1,16 +1,22 @@
 import React, { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { CloudUpload, HardDriveDownload, Lock, RotateCcw, ShieldCheck } from "lucide-react";
 import { tbibApi } from "../api/tbibApi";
-import type { BackupRecord, DoctorProfile } from "../types";
+import { tbibKeys, useBackups, useUpdateDoctorProfile } from "../hooks/useTbibQueries";
+import { useAppStore } from "../store/useAppStore";
+import type { DoctorProfile } from "../types";
 
 interface Props {
   profile: DoctorProfile;
   t: Record<string, string>;
-  onProfileUpdated: (p: DoctorProfile) => void;
 }
 
-export const BackupSettingsView: React.FC<Props> = ({ profile, t, onProfileUpdated }) => {
-  const [backups, setBackups] = useState<BackupRecord[]>([]);
+export const BackupSettingsView: React.FC<Props> = ({ profile, t }) => {
+  const qc = useQueryClient();
+  const notify = useAppStore((s) => s.notify);
+  const { data: backups = [] } = useBackups();
+  const updateProfile = useUpdateDoctorProfile();
+
   const [autoEnabled, setAutoEnabled] = useState(profile.autoBackupEnabled);
   const [backupPath, setBackupPath] = useState(profile.autoBackupPath);
   const [keepCount, setKeepCount] = useState(profile.autoBackupKeepCount);
@@ -20,29 +26,28 @@ export const BackupSettingsView: React.FC<Props> = ({ profile, t, onProfileUpdat
   const [statusMsg, setStatusMsg] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const loadBackups = async () => {
-    setBackups(await tbibApi.listBackups());
-  };
-
   useEffect(() => {
-    loadBackups();
-  }, []);
+    setAutoEnabled(profile.autoBackupEnabled);
+    setBackupPath(profile.autoBackupPath);
+    setKeepCount(profile.autoBackupKeepCount);
+  }, [profile]);
 
   const handleSaveBackupConfig = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
     setStatusMsg("");
     try {
-      const updated = await tbibApi.updateDoctorProfile({
+      await updateProfile.mutateAsync({
         ...profile,
         autoBackupEnabled: autoEnabled,
         autoBackupPath: backupPath.trim(),
         autoBackupKeepCount: Math.max(1, keepCount),
       });
-      onProfileUpdated(updated);
       setStatusMsg("Paramètres de sauvegarde locale enregistrés.");
+      notify("success", "Configuration de sauvegarde enregistrée.");
     } catch (err) {
       setStatusMsg(String(err));
+      notify("error", String(err));
     } finally {
       setBusy(false);
     }
@@ -54,9 +59,11 @@ export const BackupSettingsView: React.FC<Props> = ({ profile, t, onProfileUpdat
     try {
       const rec = await tbibApi.createLocalBackup(profile.autoBackupPath);
       setStatusMsg(`Sauvegarde locale créée : ${rec.filePath}`);
-      await loadBackups();
+      qc.invalidateQueries({ queryKey: tbibKeys.backups });
+      notify("success", "Sauvegarde locale créée.");
     } catch (e) {
       setStatusMsg(String(e));
+      notify("error", String(e));
     } finally {
       setBusy(false);
     }
@@ -70,9 +77,11 @@ export const BackupSettingsView: React.FC<Props> = ({ profile, t, onProfileUpdat
       const rec = await tbibApi.createEncryptedCloudBackup(passphrase, profile.autoBackupPath);
       setStatusMsg(`Archive chiffrée AES-256-GCM prête : ${rec.filePath}`);
       setPassphrase("");
-      await loadBackups();
+      qc.invalidateQueries({ queryKey: tbibKeys.backups });
+      notify("success", "Archive chiffrée AES-256-GCM prête.");
     } catch (err) {
       setStatusMsg(String(err));
+      notify("error", String(err));
     } finally {
       setBusy(false);
     }

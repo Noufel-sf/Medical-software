@@ -14,7 +14,6 @@ import {
   Stethoscope,
   Users,
 } from "lucide-react";
-import { tbibApi } from "./api/tbibApi";
 import { BackupSettingsView } from "./components/BackupSettingsView";
 import { DashboardView, getAvatarColor, getInitials } from "./components/DashboardView";
 import { DataTableShell } from "./components/DataTableShell";
@@ -25,83 +24,72 @@ import {
   PrescriptionPrintModal,
 } from "./components/PrescriptionPrintModal";
 import { SettingsView } from "./components/SettingsView";
-import { ToastContainer, type ToastItem, type ToastKind } from "./components/Toast";
+import { ToastContainer } from "./components/Toast";
+import {
+  useCreatePatient,
+  useCreateVisit,
+  useDashboardStats,
+  useDoctorProfile,
+  usePatients,
+  usePrescriptions,
+  useProcedures,
+  useUpdateDoctorProfile,
+  useUpdatePatient,
+  useVisits,
+} from "./hooks/useTbibQueries";
 import { translations } from "./i18n";
-import type {
-  CreatePatientInput,
-  DashboardStats,
-  DoctorProfile,
-  Language,
-  Patient,
-  Prescription,
-  Procedure,
-  Visit,
-} from "./types";
-
-type NavTab =
-  | "dashboard"
-  | "patients"
-  | "visits"
-  | "procedures"
-  | "prescriptions"
-  | "backup"
-  | "settings";
+import { useAppStore, type NavTab } from "./store/useAppStore";
+import type { CreatePatientInput, Language } from "./types";
 
 export function App() {
-  const [profile, setProfile] = useState<DoctorProfile | null>(null);
-  const [tab, setTab] = useState<NavTab>("dashboard");
-  const [months, setMonths] = useState(1);
-  const [stats, setStats] = useState<DashboardStats | null>(null);
+  // Zustand client state
+  const {
+    tab,
+    months,
+    activePatientId,
+    activeVisitId,
+    sidebarOpen,
+    patientModalOpen,
+    editingPatient,
+    printRx,
+    quickVisitOpen,
+    toasts,
+    setTab,
+    setMonths,
+    openPatient,
+    closePatient,
+    toggleSidebar,
+    openNewPatientModal,
+    openEditPatientModal,
+    closePatientModal,
+    setPrintRx,
+    setQuickVisitOpen,
+    closeAllModals,
+    notify,
+    dismissToast,
+  } = useAppStore();
 
-  const [patients, setPatients] = useState<Patient[]>([]);
-  const [visits, setVisits] = useState<Visit[]>([]);
-  const [procedures, setProcedures] = useState<Procedure[]>([]);
-  const [prescriptions, setPrescriptions] = useState<Prescription[]>([]);
-
+  // Ephemeral input states
   const [searchQuery, setSearchQuery] = useState("");
-  const [searchResults, setSearchResults] = useState<Patient[]>([]);
   const [searchFocused, setSearchFocused] = useState(false);
-
-  const [activePatientId, setActivePatientId] = useState<string | null>(null);
-  const [activeVisitId, setActiveVisitId] = useState<string | undefined>(undefined);
-
-  const [patientModalOpen, setPatientModalOpen] = useState(false);
-  const [editingPatient, setEditingPatient] = useState<Patient | null>(null);
-  const [printRx, setPrintRx] = useState<Prescription | null>(null);
-  const [quickVisitOpen, setQuickVisitOpen] = useState(false);
   const [quickVisitPatientId, setQuickVisitPatientId] = useState("");
   const [quickVisitDate, setQuickVisitDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [quickVisitNote, setQuickVisitNote] = useState("");
-  const [toasts, setToasts] = useState<ToastItem[]>([]);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  const notify = (kind: ToastKind, message: string) => {
-    const id = crypto.randomUUID();
-    setToasts((prev) => [...prev, { id, kind, message }]);
-    setTimeout(() => {
-      setToasts((prev) => prev.filter((x) => x.id !== id));
-    }, 3200);
-  };
-  const [sidebarOpen, setSidebarOpen] = useState<boolean>(() => {
-    try {
-      const saved = localStorage.getItem("tbib_sidebar_open");
-      return saved === null ? true : saved === "true";
-    } catch {
-      return true;
-    }
-  });
+  // TanStack React Query server state
+  const { data: profile } = useDoctorProfile();
+  const { data: stats } = useDashboardStats(months);
+  const { data: patients = [] } = usePatients();
+  const { data: searchResults = [] } = usePatients(searchQuery.trim() || undefined);
+  const { data: visits = [] } = useVisits();
+  const { data: procedures = [] } = useProcedures();
+  const { data: prescriptions = [] } = usePrescriptions();
 
-  const toggleSidebar = () => {
-    setSidebarOpen((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem("tbib_sidebar_open", String(next));
-      } catch {
-        // ignore
-      }
-      return next;
-    });
-  };
+  const createPatient = useCreatePatient();
+  const updatePatient = useUpdatePatient();
+  const createVisit = useCreateVisit();
+  const updateProfile = useUpdateDoctorProfile();
 
   const lang: Language = profile?.language ?? "fr";
   const t = translations[lang] ?? translations.fr;
@@ -112,94 +100,54 @@ export function App() {
     document.documentElement.lang = lang;
   }, [isRtl, lang]);
 
-  const refreshData = async (m = months) => {
-    const [prof, dash, pats, vis, procs, rxs] = await Promise.all([
-      tbibApi.getDoctorProfile(),
-      tbibApi.getDashboardStats(m),
-      tbibApi.listPatients(),
-      tbibApi.listVisits(),
-      tbibApi.listProcedures(),
-      tbibApi.listPrescriptions(),
-    ]);
-    setProfile(prof);
-    setStats(dash);
-    setPatients(pats);
-    setVisits(vis);
-    setProcedures(procs);
-    setPrescriptions(rxs);
-  };
-
-  useEffect(() => {
-    refreshData(months);
-  }, [months]);
-
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         searchInputRef.current?.focus();
       } else if (e.key === "Escape") {
-        setPatientModalOpen(false);
-        setEditingPatient(null);
-        setPrintRx(null);
-        setQuickVisitOpen(false);
+        closeAllModals();
         setSearchFocused(false);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
-
-  useEffect(() => {
-    const q = searchQuery.trim();
-    if (!q) {
-      setSearchResults([]);
-      return;
-    }
-    let cancelled = false;
-    tbibApi.listPatients(q).then((res) => {
-      if (!cancelled) setSearchResults(res.slice(0, 8));
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [searchQuery]);
+  }, [closeAllModals]);
 
   const handleOpenPatient = (patientId: string, visitId?: string) => {
-    setActivePatientId(patientId);
-    setActiveVisitId(visitId);
+    openPatient(patientId, visitId);
     setSearchQuery("");
     setSearchFocused(false);
   };
 
   const handleSavePatient = async (input: CreatePatientInput) => {
     if (editingPatient) {
-      await tbibApi.updatePatient({ ...input, id: editingPatient.id });
+      await updatePatient.mutateAsync({ ...input, id: editingPatient.id });
       notify("success", `Dossier de ${input.fullName} mis à jour.`);
     } else {
-      const created = await tbibApi.createPatient(input);
-      setActivePatientId(created.id);
-      setActiveVisitId(undefined);
+      const created = await createPatient.mutateAsync(input);
+      openPatient(created.id);
       notify("success", `Patient ${created.fullName} ajouté.`);
     }
-    setEditingPatient(null);
-    await refreshData();
+    closePatientModal();
   };
 
   const handleQuickLang = async (nextLang: Language) => {
     if (!profile) return;
-    const updated = await tbibApi.updateDoctorProfile({ ...profile, language: nextLang });
-    setProfile(updated);
+    await updateProfile.mutateAsync({ ...profile, language: nextLang });
     notify("info", `Langue: ${nextLang.toUpperCase()}`);
   };
 
   const handleQuickVisitSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!quickVisitPatientId) return;
-    const created = await tbibApi.createVisit(quickVisitPatientId, quickVisitDate, quickVisitNote);
+    const created = await createVisit.mutateAsync({
+      patientId: quickVisitPatientId,
+      visitDate: quickVisitDate,
+      note: quickVisitNote,
+    });
     setQuickVisitOpen(false);
     setQuickVisitNote("");
-    await refreshData();
     handleOpenPatient(created.patientId, created.id);
     notify("success", "Nouvelle visite enregistrée.");
   };
@@ -256,11 +204,7 @@ export function App() {
                 return (
                   <button
                     key={item.id}
-                    onClick={() => {
-                      setActivePatientId(null);
-                      setActiveVisitId(undefined);
-                      setTab(item.id);
-                    }}
+                    onClick={() => setTab(item.id)}
                     className={`w-full flex items-center gap-3 px-4 py-2.5 text-[13px] font-semibold transition cursor-pointer border-s-2 ${
                       active
                         ? "bg-blue-50/90 text-blue-700 border-blue-600"
@@ -323,7 +267,7 @@ export function App() {
                   {searchResults.length === 0 ? (
                     <div className="px-3.5 py-2.5 text-xs text-slate-500">Aucun patient trouvé</div>
                   ) : (
-                    searchResults.map((p) => (
+                    searchResults.slice(0, 8).map((p) => (
                       <button
                         key={p.id}
                         onMouseDown={() => handleOpenPatient(p.id)}
@@ -358,17 +302,13 @@ export function App() {
               {t.newVisit}
             </button>
             <button
-              onClick={() => {
-                setEditingPatient(null);
-                setPatientModalOpen(true);
-              }}
+              onClick={openNewPatientModal}
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 transition cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               {t.addPatient}
             </button>
 
-            {/* Language Switcher */}
             <div className="inline-flex items-center border border-slate-200 bg-slate-50 text-[11px] font-bold">
               <Globe className="w-3.5 h-3.5 text-slate-500 mx-2" />
               {(["fr", "ar", "en"] as Language[]).map((l) => (
@@ -384,13 +324,9 @@ export function App() {
               ))}
             </div>
 
-            {/* Doctor Chip (circular avatar only) */}
             {profile && (
               <button
-                onClick={() => {
-                  setActivePatientId(null);
-                  setTab("settings");
-                }}
+                onClick={() => setTab("settings")}
                 className="hidden md:flex items-center gap-2 ps-2 border-s border-slate-200 cursor-pointer"
               >
                 <span className="w-7 h-7 rounded-full bg-blue-600 text-white text-[11px] font-bold flex items-center justify-center">
@@ -415,17 +351,12 @@ export function App() {
               initialVisitId={activeVisitId}
               profile={profile}
               t={t}
-              onBack={() => setActivePatientId(null)}
-              onEditPatient={(p) => {
-                setEditingPatient(p);
-                setPatientModalOpen(true);
-              }}
-              onDataChanged={() => refreshData()}
-              onNotify={notify}
+              onBack={closePatient}
+              onEditPatient={openEditPatientModal}
             />
           ) : tab === "dashboard" ? (
             <DashboardView
-              stats={stats}
+              stats={stats ?? null}
               months={months}
               onChangeMonths={setMonths}
               onOpenPatient={handleOpenPatient}
@@ -691,17 +622,9 @@ export function App() {
               )}
             </DataTableShell>
           ) : tab === "backup" && profile ? (
-            <BackupSettingsView
-              profile={profile}
-              t={t}
-              onProfileUpdated={(p) => setProfile(p)}
-            />
+            <BackupSettingsView profile={profile} t={t} />
           ) : tab === "settings" && profile ? (
-            <SettingsView
-              profile={profile}
-              t={t}
-              onProfileUpdated={(p) => setProfile(p)}
-            />
+            <SettingsView profile={profile} t={t} />
           ) : null}
         </main>
       </div>
@@ -711,10 +634,7 @@ export function App() {
           initial={editingPatient}
           t={t}
           onSave={handleSavePatient}
-          onClose={() => {
-            setPatientModalOpen(false);
-            setEditingPatient(null);
-          }}
+          onClose={closePatientModal}
         />
       )}
 
@@ -791,10 +711,8 @@ export function App() {
           </form>
         </div>
       )}
-      <ToastContainer
-        toasts={toasts}
-        onDismiss={(id) => setToasts((prev) => prev.filter((x) => x.id !== id))}
-      />
+
+      <ToastContainer toasts={toasts} onDismiss={dismissToast} />
     </div>
   );
 }

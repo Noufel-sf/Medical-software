@@ -12,16 +12,30 @@ import {
   Trash2,
 } from "lucide-react";
 import { tbibApi } from "../api/tbibApi";
+import {
+  useAddProcedureResult,
+  useAttachments,
+  useCreatePrescription,
+  useCreateProcedure,
+  useCreateVisit,
+  useDeletePatient,
+  useDeleteVisit,
+  usePatient,
+  usePrescriptions,
+  usePrescriptionTemplates,
+  useProcedures,
+  useProcedureTypes,
+  useSaveAttachment,
+  useUpdateVisit,
+  useVisits,
+} from "../hooks/useTbibQueries";
+import { useAppStore } from "../store/useAppStore";
 import type {
   Attachment,
   DoctorProfile,
   MedicationItem,
   Patient,
   Prescription,
-  PrescriptionTemplate,
-  Procedure,
-  ProcedureType,
-  Visit,
 } from "../types";
 import { computePatientAgeLabel, PrescriptionPrintModal } from "./PrescriptionPrintModal";
 
@@ -32,8 +46,6 @@ interface Props {
   t: Record<string, string>;
   onBack: () => void;
   onEditPatient: (p: Patient) => void;
-  onDataChanged: () => void;
-  onNotify?: (kind: "success" | "error" | "info", message: string) => void;
 }
 
 export const PatientProfileView: React.FC<Props> = ({
@@ -43,17 +55,29 @@ export const PatientProfileView: React.FC<Props> = ({
   t,
   onBack,
   onEditPatient,
-  onDataChanged,
-  onNotify,
 }) => {
-  const [patient, setPatient] = useState<Patient | null>(null);
-  const [visits, setVisits] = useState<Visit[]>([]);
+  const notify = useAppStore((s) => s.notify);
+
+  const { data: patient } = usePatient(patientId);
+  const { data: visits = [] } = useVisits(patientId);
+  const { data: procedures = [] } = useProcedures(patientId);
+  const { data: prescriptions = [] } = usePrescriptions(patientId);
+  const { data: attachments = [] } = useAttachments(patientId);
+  const { data: allProcTypes = [] } = useProcedureTypes();
+  const { data: templates = [] } = usePrescriptionTemplates();
+
+  const procTypes = allProcTypes.filter((x) => x.isActive);
+
+  const createVisit = useCreateVisit();
+  const updateVisit = useUpdateVisit();
+  const deleteVisit = useDeleteVisit();
+  const deletePatient = useDeletePatient();
+  const createProcedure = useCreateProcedure();
+  const addProcedureResult = useAddProcedureResult();
+  const createPrescription = useCreatePrescription();
+  const saveAttachment = useSaveAttachment();
+
   const [selectedVisitId, setSelectedVisitId] = useState<string | null>(initialVisitId ?? null);
-  const [procedures, setProcedures] = useState<Procedure[]>([]);
-  const [prescriptions, setPrescriptions] = useState<Prescription[]>([]);
-  const [attachments, setAttachments] = useState<Attachment[]>([]);
-  const [procTypes, setProcTypes] = useState<ProcedureType[]>([]);
-  const [templates, setTemplates] = useState<PrescriptionTemplate[]>([]);
 
   // Active sub-forms inside the selected visit
   const [showProcForm, setShowProcForm] = useState(false);
@@ -80,64 +104,37 @@ export const PatientProfileView: React.FC<Props> = ({
   const [previewAtt, setPreviewAtt] = useState<{ att: Attachment; dataUrl: string } | null>(null);
   const [noteSavedBadge, setNoteSavedBadge] = useState(false);
 
-  const loadAll = async () => {
-    const [p, vs, prs, rxs, atts, pts, tpls] = await Promise.all([
-      tbibApi.getPatient(patientId),
-      tbibApi.listVisits(patientId),
-      tbibApi.listProcedures(patientId),
-      tbibApi.listPrescriptions(patientId),
-      tbibApi.listAttachments(patientId),
-      tbibApi.listProcedureTypes(),
-      tbibApi.listPrescriptionTemplates(),
-    ]);
-    setPatient(p);
-    setVisits(vs);
-    setProcedures(prs);
-    setPrescriptions(rxs);
-    setAttachments(atts);
-    setProcTypes(pts.filter((x) => x.isActive));
-    setTemplates(tpls);
-    if (!selectedVisitId && vs.length > 0) {
-      setSelectedVisitId(vs[0].id);
-    }
-  };
-
   useEffect(() => {
-    loadAll();
-  }, [patientId]);
+    if (!selectedVisitId && visits.length > 0) {
+      setSelectedVisitId(visits[0].id);
+    }
+  }, [visits, selectedVisitId]);
 
   const selectedVisit = visits.find((v) => v.id === selectedVisitId) ?? null;
 
   const handleNewVisit = async () => {
-    const v = await tbibApi.createVisit(patientId);
-    await loadAll();
+    const v = await createVisit.mutateAsync({ patientId });
     setSelectedVisitId(v.id);
-    onDataChanged();
-    onNotify?.("success", "Nouvelle visite créée.");
+    notify("success", "Nouvelle visite créée.");
   };
 
   const handleDeleteVisit = async (visitId: string) => {
     if (!window.confirm("Supprimer cette visite et ses actes/ordonnances associés ?")) return;
-    await tbibApi.deleteVisit(visitId);
+    await deleteVisit.mutateAsync(visitId);
     if (selectedVisitId === visitId) setSelectedVisitId(null);
-    await loadAll();
-    onDataChanged();
-    onNotify?.("info", "Visite supprimée.");
+    notify("info", "Visite supprimée.");
   };
 
   const handleDeletePatient = async () => {
     if (!patient) return;
     if (!window.confirm(`Supprimer le dossier de ${patient.fullName} et tout son historique ?`)) return;
-    await tbibApi.deletePatient(patient.id);
-    onNotify?.("info", `Dossier de ${patient.fullName} supprimé.`);
-    onDataChanged();
+    await deletePatient.mutateAsync(patient.id);
+    notify("info", `Dossier de ${patient.fullName} supprimé.`);
     onBack();
   };
 
-  const handleSaveVisitNote = async (visit: Visit, note: string, visitDate: string) => {
-    await tbibApi.updateVisit(visit.id, visitDate, note);
-    await loadAll();
-    onDataChanged();
+  const handleSaveVisitNote = async (visitId: string, note: string, visitDate: string) => {
+    await updateVisit.mutateAsync({ id: visitId, visitDate, note });
     setNoteSavedBadge(true);
     setTimeout(() => setNoteSavedBadge(false), 1800);
   };
@@ -147,7 +144,7 @@ export const PatientProfileView: React.FC<Props> = ({
     if (!selectedVisit) return;
     const chosenType = procTypes.find((pt) => pt.id === procTypeId);
     const name = procCustomName.trim() || chosenType?.name || "Consultation";
-    await tbibApi.createProcedure({
+    await createProcedure.mutateAsync({
       visitId: selectedVisit.id,
       patientId,
       procedureTypeId: chosenType?.id ?? null,
@@ -157,9 +154,7 @@ export const PatientProfileView: React.FC<Props> = ({
     setProcDetails("");
     setProcCustomName("");
     setShowProcForm(false);
-    await loadAll();
-    onDataChanged();
-    onNotify?.("success", `Acte « ${name} » enregistré.`);
+    notify("success", `Acte « ${name} » enregistré.`);
   };
 
   const handleAddResult = async (e: React.FormEvent) => {
@@ -167,7 +162,7 @@ export const PatientProfileView: React.FC<Props> = ({
     if (!resultModalProcId || (!resultText.trim() && !resultFile)) return;
     let attachmentId: string | null = null;
     if (resultFile) {
-      const savedAtt = await tbibApi.saveAttachmentBytes({
+      const savedAtt = await saveAttachment.mutateAsync({
         patientId,
         visitId: selectedVisit?.id ?? null,
         procedureId: resultModalProcId,
@@ -177,7 +172,7 @@ export const PatientProfileView: React.FC<Props> = ({
       });
       attachmentId = savedAtt.id;
     }
-    await tbibApi.addProcedureResult({
+    await addProcedureResult.mutateAsync({
       procedureId: resultModalProcId,
       resultText: resultText.trim() || (resultFile ? `Fichier joint : ${resultFile.fileName}` : ""),
       attachmentId,
@@ -185,8 +180,7 @@ export const PatientProfileView: React.FC<Props> = ({
     setResultText("");
     setResultFile(null);
     setResultModalProcId(null);
-    await loadAll();
-    onNotify?.("success", "Résultat ajouté à l'historique.");
+    notify("success", "Résultat ajouté à l'historique.");
   };
 
   const handleApplyTemplate = (tplId: string) => {
@@ -204,7 +198,7 @@ export const PatientProfileView: React.FC<Props> = ({
     if (!selectedVisit) return;
     const validMeds = rxMeds.filter((m) => m.name.trim() !== "");
     if (validMeds.length === 0) return;
-    await tbibApi.createPrescription({
+    await createPrescription.mutateAsync({
       visitId: selectedVisit.id,
       patientId,
       templateId: rxTemplateId || null,
@@ -215,9 +209,7 @@ export const PatientProfileView: React.FC<Props> = ({
     setShowRxForm(false);
     setRxMeds([{ name: "", dosage: "", frequency: "", duration: "", instructions: "" }]);
     setRxNotes("");
-    await loadAll();
-    onDataChanged();
-    onNotify?.("success", "Ordonnance enregistrée.");
+    notify("success", "Ordonnance enregistrée.");
   };
 
   const handleUploadAttachment = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -228,17 +220,16 @@ export const PatientProfileView: React.FC<Props> = ({
       const result = String(reader.result ?? "");
       const base64 = result.includes(",") ? result.split(",")[1] : result;
       try {
-        await tbibApi.saveAttachmentBytes({
+        await saveAttachment.mutateAsync({
           patientId,
           visitId: selectedVisit?.id ?? null,
           fileName: file.name,
           mimeType: file.type || "application/octet-stream",
           dataBase64: base64,
         });
-        await loadAll();
-        onNotify?.("success", `Pièce jointe « ${file.name} » ajoutée.`);
+        notify("success", `Pièce jointe « ${file.name} » ajoutée.`);
       } catch (err) {
-        onNotify?.("error", String(err));
+        notify("error", String(err));
       }
     };
     reader.readAsDataURL(file);
@@ -378,7 +369,7 @@ export const PatientProfileView: React.FC<Props> = ({
                       type="date"
                       value={selectedVisit.visitDate}
                       onChange={(e) =>
-                        handleSaveVisitNote(selectedVisit, selectedVisit.note, e.target.value)
+                        handleSaveVisitNote(selectedVisit.id, selectedVisit.note, e.target.value)
                       }
                       className="px-3 py-1.5 rounded-none border border-slate-200 text-xs font-semibold text-slate-800"
                     />
@@ -442,7 +433,7 @@ export const PatientProfileView: React.FC<Props> = ({
                     defaultValue={selectedVisit.note}
                     key={selectedVisit.id}
                     onBlur={(e) =>
-                      handleSaveVisitNote(selectedVisit, e.target.value, selectedVisit.visitDate)
+                      handleSaveVisitNote(selectedVisit.id, e.target.value, selectedVisit.visitDate)
                     }
                     placeholder="Notes cliniques libres (optionnel)..."
                     className="w-full px-3.5 py-2.5 rounded-none border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
