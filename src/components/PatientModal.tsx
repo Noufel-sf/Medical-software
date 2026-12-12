@@ -60,7 +60,7 @@ export const PatientModal: React.FC<Props> = ({ initial, t, onSave, onClose }) =
       }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-3"
     >
-      <div className="bg-white rounded-none border border-slate-200 w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden">
+      <div className="animate-modal-in bg-white rounded-none border border-slate-200 w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden">
         <div className="flex items-center justify-between px-5 py-3 border-b border-slate-200 shrink-0">
           <h3 className="text-sm font-bold text-slate-900">
             {initial ? initial.fullName : t.addPatient}

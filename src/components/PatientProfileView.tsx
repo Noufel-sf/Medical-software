@@ -33,6 +33,7 @@ interface Props {
   onBack: () => void;
   onEditPatient: (p: Patient) => void;
   onDataChanged: () => void;
+  onNotify?: (kind: "success" | "error" | "info", message: string) => void;
 }
 
 export const PatientProfileView: React.FC<Props> = ({
@@ -43,6 +44,7 @@ export const PatientProfileView: React.FC<Props> = ({
   onBack,
   onEditPatient,
   onDataChanged,
+  onNotify,
 }) => {
   const [patient, setPatient] = useState<Patient | null>(null);
   const [visits, setVisits] = useState<Visit[]>([]);
@@ -76,6 +78,7 @@ export const PatientProfileView: React.FC<Props> = ({
   } | null>(null);
   const [printRx, setPrintRx] = useState<Prescription | null>(null);
   const [previewAtt, setPreviewAtt] = useState<{ att: Attachment; dataUrl: string } | null>(null);
+  const [noteSavedBadge, setNoteSavedBadge] = useState(false);
 
   const loadAll = async () => {
     const [p, vs, prs, rxs, atts, pts, tpls] = await Promise.all([
@@ -110,6 +113,7 @@ export const PatientProfileView: React.FC<Props> = ({
     await loadAll();
     setSelectedVisitId(v.id);
     onDataChanged();
+    onNotify?.("success", "Nouvelle visite créée.");
   };
 
   const handleDeleteVisit = async (visitId: string) => {
@@ -118,12 +122,14 @@ export const PatientProfileView: React.FC<Props> = ({
     if (selectedVisitId === visitId) setSelectedVisitId(null);
     await loadAll();
     onDataChanged();
+    onNotify?.("info", "Visite supprimée.");
   };
 
   const handleDeletePatient = async () => {
     if (!patient) return;
     if (!window.confirm(`Supprimer le dossier de ${patient.fullName} et tout son historique ?`)) return;
     await tbibApi.deletePatient(patient.id);
+    onNotify?.("info", `Dossier de ${patient.fullName} supprimé.`);
     onDataChanged();
     onBack();
   };
@@ -132,6 +138,8 @@ export const PatientProfileView: React.FC<Props> = ({
     await tbibApi.updateVisit(visit.id, visitDate, note);
     await loadAll();
     onDataChanged();
+    setNoteSavedBadge(true);
+    setTimeout(() => setNoteSavedBadge(false), 1800);
   };
 
   const handleAddProcedure = async (e: React.FormEvent) => {
@@ -151,6 +159,7 @@ export const PatientProfileView: React.FC<Props> = ({
     setShowProcForm(false);
     await loadAll();
     onDataChanged();
+    onNotify?.("success", `Acte « ${name} » enregistré.`);
   };
 
   const handleAddResult = async (e: React.FormEvent) => {
@@ -177,6 +186,7 @@ export const PatientProfileView: React.FC<Props> = ({
     setResultFile(null);
     setResultModalProcId(null);
     await loadAll();
+    onNotify?.("success", "Résultat ajouté à l'historique.");
   };
 
   const handleApplyTemplate = (tplId: string) => {
@@ -207,6 +217,7 @@ export const PatientProfileView: React.FC<Props> = ({
     setRxNotes("");
     await loadAll();
     onDataChanged();
+    onNotify?.("success", "Ordonnance enregistrée.");
   };
 
   const handleUploadAttachment = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -225,8 +236,9 @@ export const PatientProfileView: React.FC<Props> = ({
           dataBase64: base64,
         });
         await loadAll();
+        onNotify?.("success", `Pièce jointe « ${file.name} » ajoutée.`);
       } catch (err) {
-        alert(String(err));
+        onNotify?.("error", String(err));
       }
     };
     reader.readAsDataURL(file);
@@ -415,9 +427,16 @@ export const PatientProfileView: React.FC<Props> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">
-                    {t.visitNote}
-                  </label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-xs font-semibold text-slate-600">
+                      {t.visitNote}
+                    </label>
+                    {noteSavedBadge && (
+                      <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 animate-view-in">
+                        Sauvegardé ✓
+                      </span>
+                    )}
+                  </div>
                   <textarea
                     rows={2}
                     defaultValue={selectedVisit.note}
@@ -731,7 +750,7 @@ export const PatientProfileView: React.FC<Props> = ({
         >
           <form
             onSubmit={handleAddResult}
-            className="bg-white rounded-none border border-slate-200 p-6 w-full max-w-md space-y-4 "
+            className="animate-modal-in bg-white rounded-none border border-slate-200 p-6 w-full max-w-md space-y-4 "
           >
             <h4 className="text-base font-bold text-slate-900">{t.addResult}</h4>
             <textarea
@@ -807,7 +826,7 @@ export const PatientProfileView: React.FC<Props> = ({
           }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4"
         >
-          <div className="bg-white rounded-none border border-slate-200 w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden">
+          <div className="animate-modal-in bg-white rounded-none border border-slate-200 w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden">
             <div className="flex items-center justify-between px-5 py-3 border-b border-slate-200">
               <span className="text-sm font-bold text-slate-900">{previewAtt.att.fileName}</span>
               <button

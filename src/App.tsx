@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   CalendarDays,
   ChevronRight,
@@ -25,6 +25,7 @@ import {
   PrescriptionPrintModal,
 } from "./components/PrescriptionPrintModal";
 import { SettingsView } from "./components/SettingsView";
+import { ToastContainer, type ToastItem, type ToastKind } from "./components/Toast";
 import { translations } from "./i18n";
 import type {
   CreatePatientInput,
@@ -71,6 +72,16 @@ export function App() {
   const [quickVisitPatientId, setQuickVisitPatientId] = useState("");
   const [quickVisitDate, setQuickVisitDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [quickVisitNote, setQuickVisitNote] = useState("");
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  const notify = (kind: ToastKind, message: string) => {
+    const id = crypto.randomUUID();
+    setToasts((prev) => [...prev, { id, kind, message }]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((x) => x.id !== id));
+    }, 3200);
+  };
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(() => {
     try {
       const saved = localStorage.getItem("tbib_sidebar_open");
@@ -123,6 +134,23 @@ export function App() {
   }, [months]);
 
   useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      } else if (e.key === "Escape") {
+        setPatientModalOpen(false);
+        setEditingPatient(null);
+        setPrintRx(null);
+        setQuickVisitOpen(false);
+        setSearchFocused(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  useEffect(() => {
     const q = searchQuery.trim();
     if (!q) {
       setSearchResults([]);
@@ -147,10 +175,12 @@ export function App() {
   const handleSavePatient = async (input: CreatePatientInput) => {
     if (editingPatient) {
       await tbibApi.updatePatient({ ...input, id: editingPatient.id });
+      notify("success", `Dossier de ${input.fullName} mis à jour.`);
     } else {
       const created = await tbibApi.createPatient(input);
       setActivePatientId(created.id);
       setActiveVisitId(undefined);
+      notify("success", `Patient ${created.fullName} ajouté.`);
     }
     setEditingPatient(null);
     await refreshData();
@@ -160,6 +190,7 @@ export function App() {
     if (!profile) return;
     const updated = await tbibApi.updateDoctorProfile({ ...profile, language: nextLang });
     setProfile(updated);
+    notify("info", `Langue: ${nextLang.toUpperCase()}`);
   };
 
   const handleQuickVisitSubmit = async (e: React.FormEvent) => {
@@ -170,6 +201,7 @@ export function App() {
     setQuickVisitNote("");
     await refreshData();
     handleOpenPatient(created.patientId, created.id);
+    notify("success", "Nouvelle visite enregistrée.");
   };
 
   const navItems: { id: NavTab; label: string; icon: React.ElementType }[] = [
@@ -274,14 +306,18 @@ export function App() {
             <div className="relative flex-1 max-w-sm">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
+                ref={searchInputRef}
                 type="text"
                 value={searchQuery}
                 onFocus={() => setSearchFocused(true)}
                 onBlur={() => setTimeout(() => setSearchFocused(false), 180)}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={t.searchPlaceholder}
-                className="w-full ps-9 pe-3 py-1.5 border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:outline-none focus:border-blue-500"
+                className="w-full ps-9 pe-14 py-1.5 border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:outline-none focus:border-blue-500 transition-colors"
               />
+              <span className="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[10px] font-bold text-slate-400 bg-white border border-slate-200 absolute end-2 top-1/2 -translate-y-1/2 pointer-events-none">
+                Ctrl K
+              </span>
               {searchFocused && searchQuery.trim() !== "" && (
                 <div className="absolute mt-1 w-full bg-white border border-slate-200 shadow-lg overflow-hidden z-40">
                   {searchResults.length === 0 ? (
@@ -372,7 +408,7 @@ export function App() {
         </header>
 
         {/* Body */}
-        <main className="flex-1 p-6 max-w-7xl w-full mx-auto">
+        <main key={activePatientId ?? tab} className="animate-view-in flex-1 p-6 max-w-7xl w-full mx-auto">
           {activePatientId && profile ? (
             <PatientProfileView
               patientId={activePatientId}
@@ -385,6 +421,7 @@ export function App() {
                 setPatientModalOpen(true);
               }}
               onDataChanged={() => refreshData()}
+              onNotify={notify}
             />
           ) : tab === "dashboard" ? (
             <DashboardView
@@ -700,7 +737,7 @@ export function App() {
         >
           <form
             onSubmit={handleQuickVisitSubmit}
-            className="bg-white border border-slate-200 w-full max-w-md p-6 space-y-4"
+            className="animate-modal-in bg-white border border-slate-200 w-full max-w-md p-6 space-y-4"
           >
             <h3 className="text-base font-bold text-slate-900">{t.newVisit}</h3>
             <div>
@@ -754,6 +791,10 @@ export function App() {
           </form>
         </div>
       )}
+      <ToastContainer
+        toasts={toasts}
+        onDismiss={(id) => setToasts((prev) => prev.filter((x) => x.id !== id))}
+      />
     </div>
   );
 }
