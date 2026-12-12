@@ -229,7 +229,7 @@ export function App() {
             </nav>
           </div>
 
-          <div className="p-3 border-t border-slate-200 space-y-2.5">
+          <div className="p-3 border-t border-slate-200">
             {profile && (
               <button
                 type="button"
@@ -245,10 +245,6 @@ export function App() {
                 </div>
               </button>
             )}
-            <div className="px-3 py-2 bg-slate-50 border border-slate-200">
-              <p className="text-[11px] font-bold text-slate-800">{t.offlineReady}</p>
-              <p className="text-[10px] text-slate-500 mt-0.5">{t.cloudBackupReady}</p>
-            </div>
           </div>
         </div>
       </aside>
@@ -312,20 +308,6 @@ export function App() {
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => {
-                setQuickVisitPatientId(patients[0]?.id ?? "");
-                setQuickVisitDate(new Date().toISOString().slice(0, 10));
-                setQuickVisitNote("");
-                setQuickVisitOpen(true);
-              }}
-              disabled={patients.length === 0}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-slate-200 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50 disabled:opacity-40 transition cursor-pointer"
-            >
-              <CalendarDays className="w-3.5 h-3.5 text-primary" />
-              {t.newVisit}
-            </button>
             <button
               onClick={openNewPatientModal}
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-primary text-white text-xs font-semibold hover:bg-primary-hover transition cursor-pointer"
