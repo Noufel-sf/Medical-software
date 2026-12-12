@@ -15,13 +15,15 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
-  FileText,
+  CornerDownLeft,
+  CreditCard,
+  DollarSign,
   MoreHorizontal,
-  Pill,
+  RefreshCw,
   Stethoscope,
   Users,
 } from "lucide-react";
-import type { DashboardStats, Visit } from "../types";
+import type { DashboardStats } from "../types";
 import { DataTableShell } from "./DataTableShell";
 
 interface Props {
@@ -63,16 +65,63 @@ export const DashboardView: React.FC<Props> = ({
   t,
 }) => {
   const [feedPage, setFeedPage] = React.useState(1);
-  const feedItems = stats?.recentVisits ?? [];
+  const todayPayments = [
+    {
+      id: "pay-1",
+      title: "Consultation - Amine Khelifi",
+      time: "10:30 AM",
+      method: "Espèces",
+      amount: "+2500 DA",
+      kind: "income" as const,
+    },
+    {
+      id: "pay-2",
+      title: "Fournitures de bureau",
+      time: "11:15 AM",
+      method: "Espèces",
+      amount: "-8500 DA",
+      kind: "expense" as const,
+    },
+    {
+      id: "pay-3",
+      title: "Fibroscopy - Meriem Boudiaf",
+      time: "03:30 PM",
+      method: "Carte De Crédit",
+      amount: "+7500 DA",
+      kind: "income" as const,
+    },
+    {
+      id: "pay-4",
+      title: "Remboursement...",
+      time: "12:45 PM",
+      method: "Espèces",
+      amount: "-4500 DA",
+      kind: "refund" as const,
+    },
+    {
+      id: "pay-5",
+      title: "Échographie - Karim Messaoudi",
+      time: "04:15 PM",
+      method: "Espèces",
+      amount: "+4000 DA",
+      kind: "income" as const,
+    },
+    {
+      id: "pay-6",
+      title: "Contrôle - Leila Bouaziz",
+      time: "05:00 PM",
+      method: "Carte De Crédit",
+      amount: "+2000 DA",
+      kind: "income" as const,
+    },
+  ];
   const feedPageSize = 4;
-  const feedTotalPages = Math.max(1, Math.ceil(feedItems.length / feedPageSize));
+  const feedTotalPages = Math.max(1, Math.ceil(todayPayments.length / feedPageSize));
   const safeFeedPage = Math.min(feedPage, feedTotalPages);
-  const visibleFeed = feedItems.slice(
+  const visibleFeed = todayPayments.slice(
     (safeFeedPage - 1) * feedPageSize,
     safeFeedPage * feedPageSize
   );
-  const todayStr = new Date().toISOString().slice(0, 10);
-  const todayCount = feedItems.filter((v) => v.visitDate === todayStr).length;
   const kpis = [
     {
       label: t.totalPatients,
@@ -225,84 +274,78 @@ export const DashboardView: React.FC<Props> = ({
           </div>
         </div>
 
-        {/* Right Side Paginated Activity Feed (DentDz card style) */}
+        {/* Right Side: Paiements d'aujourd'hui (exact DentDz card) */}
         <div className="bg-surface border border-border p-5 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between gap-2 mb-4">
-              <h2 className="text-sm font-bold text-foreground">Activité du jour</h2>
+              <h2 className="text-sm font-bold text-foreground">Paiements d'aujourd'hui</h2>
               <span className="px-2.5 py-0.5 text-[11px] font-semibold bg-primary-soft text-primary border border-primary-border">
-                {todayCount} aujourd'hui
+                {todayPayments.length} aujourd'hui
               </span>
             </div>
 
-            {!feedItems.length ? (
-              <div className="flex flex-col items-center justify-center text-center py-12 text-muted">
-                <FileText className="w-8 h-8 mb-2 opacity-60" />
-                <p className="text-sm">{t.noVisitsYet}</p>
-              </div>
-            ) : (
-              <div className="space-y-2.5">
-                {visibleFeed.map((v: Visit) => {
-                  const hasProc = (v.proceduresCount ?? 0) > 0;
-                  const hasRx = (v.prescriptionsCount ?? 0) > 0;
-                  const cardBorder = hasProc
-                    ? "border-warning-border bg-warning-soft/25"
-                    : hasRx
-                    ? "border-success-border bg-success-soft/20"
-                    : "border-border bg-surface";
-                  return (
-                    <button
-                      key={v.id}
-                      onClick={() => onOpenPatient(v.patientId, v.id)}
-                      className={`w-full text-start p-3 border hover:border-primary transition cursor-pointer space-y-2 ${cardBorder}`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-foreground truncate">
-                          {v.patientName}
-                          {v.note ? ` — ${v.note}` : ""}
-                        </span>
-                        <span className="px-2 py-0.5 text-[10px] font-semibold bg-surface-subtle text-muted shrink-0">
-                          {v.visitDate === todayStr ? v.createdAt.slice(11, 16) : v.visitDate}
-                        </span>
-                      </div>
+            <div className="space-y-2.5">
+              {visibleFeed.map((item) => {
+                const isExpense = item.kind === "expense";
+                const isRefund = item.kind === "refund";
+                const cardClass = isExpense
+                  ? "border-rose-300 bg-rose-50/20"
+                  : isRefund
+                  ? "border-amber-300 bg-amber-50/35"
+                  : "border-border bg-surface";
+                return (
+                  <div
+                    key={item.id}
+                    className={`p-3 border space-y-2 ${cardClass}`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground truncate">
+                        {isExpense && (
+                          <CornerDownLeft className="w-3.5 h-3.5 text-rose-500 shrink-0" />
+                        )}
+                        {isRefund && (
+                          <RefreshCw className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                        )}
+                        <span className="truncate">{item.title}</span>
+                      </span>
+                      <span className="px-2 py-0.5 text-[10px] font-semibold bg-surface-subtle text-muted shrink-0">
+                        {item.time}
+                      </span>
+                    </div>
 
-                      <div className="flex items-center justify-between gap-2 text-[11px]">
-                        <span className="inline-flex items-center gap-1.5 text-muted">
-                          {hasProc ? (
-                            <Stethoscope className="w-3.5 h-3.5 text-warning" />
-                          ) : hasRx ? (
-                            <Pill className="w-3.5 h-3.5 text-success" />
-                          ) : (
-                            <FileText className="w-3.5 h-3.5 text-primary" />
-                          )}
-                          {hasProc
-                            ? "Acte médical"
-                            : hasRx
-                            ? "Ordonnance"
-                            : "Consultation"}
-                        </span>
+                    <div className="flex items-center justify-between gap-2 text-[11px]">
+                      <span className="inline-flex items-center gap-1.5 text-muted">
+                        {item.method === "Carte De Crédit" ? (
+                          <CreditCard className="w-3.5 h-3.5 text-primary" />
+                        ) : (
+                          <DollarSign className="w-3.5 h-3.5 text-emerald-600" />
+                        )}
+                        {item.method}
+                      </span>
 
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          {hasRx && (
-                            <span className="font-bold text-success">
-                              +{v.prescriptionsCount} ord.
-                            </span>
-                          )}
-                          {hasProc && (
-                            <span className="px-1.5 py-0.5 text-[10px] font-bold bg-warning-soft text-warning border border-warning-border">
-                              {v.proceduresCount} acte(s)
-                            </span>
-                          )}
-                          {!hasProc && !hasRx && (
-                            <span className="font-semibold text-primary">Visite</span>
-                          )}
-                        </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span
+                          className={`font-bold tabular-nums ${
+                            isExpense
+                              ? "text-rose-600"
+                              : isRefund
+                              ? "text-amber-600"
+                              : "text-emerald-600"
+                          }`}
+                        >
+                          {item.amount}
+                        </span>
+                        {isRefund && (
+                          <span className="px-1.5 py-0.5 text-[9px] font-bold uppercase bg-amber-100 text-amber-700 border border-amber-200">
+                            REMBOURSEMENT
+                          </span>
+                        )}
                       </div>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
 
           {/* Card Footer Pagination */}
