@@ -234,3 +234,27 @@ export function useSaveAttachment() {
     onSuccess: invalidate,
   });
 }
+
+export function useDeleteProcedure() {
+  const invalidate = useInvalidateClinicalData();
+  return useMutation({
+    mutationFn: (id: string) => tbibApi.deleteProcedure(id),
+    onSuccess: invalidate,
+  });
+}
+
+export function useDeletePrescription() {
+  const invalidate = useInvalidateClinicalData();
+  return useMutation({
+    mutationFn: (id: string) => tbibApi.deletePrescription(id),
+    onSuccess: invalidate,
+  });
+}
+
+export function useDeleteAttachment() {
+  const invalidate = useInvalidateClinicalData();
+  return useMutation({
+    mutationFn: (id: string) => tbibApi.deleteAttachment(id),
+    onSuccess: invalidate,
+  });
+}

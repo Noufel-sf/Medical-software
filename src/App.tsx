@@ -3,6 +3,7 @@ import {
   CalendarDays,
   ChevronRight,
   Edit3,
+  Eye,
   Globe,
   HardDriveDownload,
   LayoutDashboard,
@@ -33,6 +34,9 @@ import {
   useCreateVisit,
   useDashboardStats,
   useDeletePatient,
+  useDeletePrescription,
+  useDeleteProcedure,
+  useDeleteVisit,
   useDoctorProfile,
   usePatients,
   usePrescriptions,
@@ -75,7 +79,13 @@ export function App() {
   const [quickVisitPatientId, setQuickVisitPatientId] = useState("");
   const [quickVisitDate, setQuickVisitDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [quickVisitNote, setQuickVisitNote] = useState("");
-  const [deletingPatient, setDeletingPatient] = useState<{ id: string; fullName: string } | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<
+    | { kind: "patient"; id: string; label: string }
+    | { kind: "visit"; id: string; label: string }
+    | { kind: "procedure"; id: string; label: string }
+    | { kind: "prescription"; id: string; label: string }
+    | null
+  >(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   // TanStack React Query server state
@@ -88,6 +98,9 @@ export function App() {
   const { data: prescriptions = [] } = usePrescriptions();
 
   const deletePatient = useDeletePatient();
+  const deleteVisit = useDeleteVisit();
+  const deleteProcedure = useDeleteProcedure();
+  const deletePrescription = useDeletePrescription();
   const createVisit = useCreateVisit();
   const updateProfile = useUpdateDoctorProfile();
 
@@ -162,19 +175,35 @@ export function App() {
       <>
         <WelcomeWizard profile={profile} />
         <ConfirmModal
-        open={deletingPatient !== null}
-        title="Supprimer le dossier patient"
-        message={`Êtes-vous sûr de vouloir supprimer le dossier de ${deletingPatient?.fullName ?? ""} et tout son historique médical ? Cette action est irréversible.`}
+        open={confirmDelete !== null}
+        title={
+          confirmDelete?.kind === "patient"
+            ? "Supprimer le dossier patient"
+            : confirmDelete?.kind === "visit"
+            ? "Supprimer la visite"
+            : confirmDelete?.kind === "procedure"
+            ? "Supprimer l'acte"
+            : "Supprimer l'ordonnance"
+        }
+        message={`Êtes-vous sûr de vouloir supprimer « ${confirmDelete?.label ?? ""} » ? Cette action est irréversible.`}
         confirmLabel="Supprimer"
         cancelLabel={t.cancel}
         variant="danger"
         onConfirm={async () => {
-          if (!deletingPatient) return;
-          await deletePatient.mutateAsync(deletingPatient.id);
-          notify("info", `Dossier de ${deletingPatient.fullName} supprimé.`);
-          setDeletingPatient(null);
+          if (!confirmDelete) return;
+          if (confirmDelete.kind === "patient") {
+            await deletePatient.mutateAsync(confirmDelete.id);
+          } else if (confirmDelete.kind === "visit") {
+            await deleteVisit.mutateAsync(confirmDelete.id);
+          } else if (confirmDelete.kind === "procedure") {
+            await deleteProcedure.mutateAsync(confirmDelete.id);
+          } else if (confirmDelete.kind === "prescription") {
+            await deletePrescription.mutateAsync(confirmDelete.id);
+          }
+          notify("info", `« ${confirmDelete.label} » supprimé.`);
+          setConfirmDelete(null);
         }}
-        onCancel={() => setDeletingPatient(null)}
+        onCancel={() => setConfirmDelete(null)}
       />
 
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
@@ -436,7 +465,9 @@ export function App() {
                             </button>
                             <button
                               type="button"
-                              onClick={() => setDeletingPatient({ id: p.id, fullName: p.fullName })}
+                              onClick={() =>
+                                setConfirmDelete({ kind: "patient", id: p.id, label: p.fullName })
+                              }
                               title="Supprimer"
                               className="p-1.5 border border-border bg-surface text-danger hover:bg-danger-soft hover:border-danger-border transition cursor-pointer"
                             >
@@ -488,7 +519,8 @@ export function App() {
                       <th className="py-3 px-4 text-start">Patient</th>
                       <th className="py-3 px-4 text-start">{t.visitNote}</th>
                       <th className="py-3 px-4 text-start">{t.visitDate}</th>
-                      <th className="py-3 px-4 text-end">{t.procedures}</th>
+                      <th className="py-3 px-4 text-start">{t.procedures}</th>
+                      <th className="py-3 px-4 text-end">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200 text-xs">
@@ -501,10 +533,36 @@ export function App() {
                         <td className="py-3.5 px-4 font-bold text-slate-900">{v.patientName}</td>
                         <td className="py-3.5 px-4 text-slate-600">{v.note || "—"}</td>
                         <td className="py-3.5 px-4 text-slate-600">{v.visitDate}</td>
-                        <td className="py-3.5 px-4 text-end">
+                        <td className="py-3.5 px-4">
                           <span className="px-2.5 py-1 text-[11px] font-semibold bg-primary-soft text-primary border border-primary-border">
                             {v.proceduresCount ?? 0} actes • {v.prescriptionsCount ?? 0} ord.
                           </span>
+                        </td>
+                        <td className="py-3.5 px-4 text-end" onClick={(e) => e.stopPropagation()}>
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleOpenPatient(v.patientId, v.id)}
+                              title="Ouvrir la visite"
+                              className="p-1.5 border border-border bg-surface text-slate-600 hover:text-primary hover:border-primary transition cursor-pointer"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setConfirmDelete({
+                                  kind: "visit",
+                                  id: v.id,
+                                  label: `${v.patientName ?? "Patient"} (${v.visitDate})`,
+                                })
+                              }
+                              title="Supprimer"
+                              className="p-1.5 border border-border bg-surface text-danger hover:bg-danger-soft hover:border-danger-border transition cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -544,7 +602,8 @@ export function App() {
                       <th className="py-3 px-4 text-start">{t.procedures}</th>
                       <th className="py-3 px-4 text-start">Patient</th>
                       <th className="py-3 px-4 text-start">Détails</th>
-                      <th className="py-3 px-4 text-end">{t.resultHistory}</th>
+                      <th className="py-3 px-4 text-start">{t.resultHistory}</th>
+                      <th className="py-3 px-4 text-end">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200 text-xs">
@@ -559,10 +618,36 @@ export function App() {
                         </td>
                         <td className="py-3.5 px-4 text-primary font-semibold">{pr.patientName}</td>
                         <td className="py-3.5 px-4 text-slate-600">{pr.details || "—"}</td>
-                        <td className="py-3.5 px-4 text-end">
+                        <td className="py-3.5 px-4">
                           <span className="px-2.5 py-1 text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
                             {pr.results.length} résultat(s)
                           </span>
+                        </td>
+                        <td className="py-3.5 px-4 text-end" onClick={(e) => e.stopPropagation()}>
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleOpenPatient(pr.patientId, pr.visitId)}
+                              title="Ouvrir la visite / résultats"
+                              className="p-1.5 border border-border bg-surface text-slate-600 hover:text-primary hover:border-primary transition cursor-pointer"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setConfirmDelete({
+                                  kind: "procedure",
+                                  id: pr.id,
+                                  label: pr.procedureTypeName,
+                                })
+                              }
+                              title="Supprimer"
+                              className="p-1.5 border border-border bg-surface text-danger hover:bg-danger-soft hover:border-danger-border transition cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -621,13 +706,39 @@ export function App() {
                           {rx.medications.map((m) => m.name).join(" • ")}
                         </td>
                         <td className="py-3.5 px-4 text-end">
-                          <button
-                            onClick={() => setPrintRx(rx)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:border-primary hover:text-primary cursor-pointer"
-                          >
-                            <Printer className="w-3.5 h-3.5" />
-                            {t.printPreview}
-                          </button>
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setPrintRx(rx)}
+                              title={t.printPreview}
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:border-primary hover:text-primary cursor-pointer"
+                            >
+                              <Printer className="w-3.5 h-3.5" />
+                              {t.printPreview}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleOpenPatient(rx.patientId, rx.visitId)}
+                              title="Ouvrir la visite"
+                              className="p-1.5 border border-border bg-surface text-slate-600 hover:text-primary hover:border-primary transition cursor-pointer"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setConfirmDelete({
+                                  kind: "prescription",
+                                  id: rx.id,
+                                  label: rx.title,
+                                })
+                              }
+                              title="Supprimer"
+                              className="p-1.5 border border-border bg-surface text-danger hover:bg-danger-soft hover:border-danger-border transition cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -718,19 +829,35 @@ export function App() {
       )}
 
       <ConfirmModal
-        open={deletingPatient !== null}
-        title="Supprimer le dossier patient"
-        message={`Êtes-vous sûr de vouloir supprimer le dossier de ${deletingPatient?.fullName ?? ""} et tout son historique médical ? Cette action est irréversible.`}
+        open={confirmDelete !== null}
+        title={
+          confirmDelete?.kind === "patient"
+            ? "Supprimer le dossier patient"
+            : confirmDelete?.kind === "visit"
+            ? "Supprimer la visite"
+            : confirmDelete?.kind === "procedure"
+            ? "Supprimer l'acte"
+            : "Supprimer l'ordonnance"
+        }
+        message={`Êtes-vous sûr de vouloir supprimer « ${confirmDelete?.label ?? ""} » ? Cette action est irréversible.`}
         confirmLabel="Supprimer"
         cancelLabel={t.cancel}
         variant="danger"
         onConfirm={async () => {
-          if (!deletingPatient) return;
-          await deletePatient.mutateAsync(deletingPatient.id);
-          notify("info", `Dossier de ${deletingPatient.fullName} supprimé.`);
-          setDeletingPatient(null);
+          if (!confirmDelete) return;
+          if (confirmDelete.kind === "patient") {
+            await deletePatient.mutateAsync(confirmDelete.id);
+          } else if (confirmDelete.kind === "visit") {
+            await deleteVisit.mutateAsync(confirmDelete.id);
+          } else if (confirmDelete.kind === "procedure") {
+            await deleteProcedure.mutateAsync(confirmDelete.id);
+          } else if (confirmDelete.kind === "prescription") {
+            await deletePrescription.mutateAsync(confirmDelete.id);
+          }
+          notify("info", `« ${confirmDelete.label} » supprimé.`);
+          setConfirmDelete(null);
         }}
-        onCancel={() => setDeletingPatient(null)}
+        onCancel={() => setConfirmDelete(null)}
       />
 
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />

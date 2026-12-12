@@ -690,6 +690,14 @@ fn create_procedure(
 }
 
 #[tauri::command]
+fn delete_procedure(state: State<AppState>, id: String) -> Result<(), String> {
+    let conn = state.db.lock().map_err(|e| e.to_string())?;
+    conn.execute("DELETE FROM procedures WHERE id = ?1", params![id])
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[tauri::command]
 fn add_procedure_result(
     state: State<AppState>,
     procedure_id: String,
@@ -914,6 +922,14 @@ fn create_prescription(
 }
 
 #[tauri::command]
+fn delete_prescription(state: State<AppState>, id: String) -> Result<(), String> {
+    let conn = state.db.lock().map_err(|e| e.to_string())?;
+    conn.execute("DELETE FROM prescriptions WHERE id = ?1", params![id])
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[tauri::command]
 fn list_attachments(
     state: State<AppState>,
     patient_id: Option<String>,
@@ -1028,6 +1044,21 @@ fn read_attachment_base64(state: State<AppState>, id: String) -> Result<String, 
         .map_err(|e| e.to_string())?;
     let bytes = fs::read(stored_path).map_err(|e| e.to_string())?;
     Ok(BASE64.encode(bytes))
+}
+
+#[tauri::command]
+fn delete_attachment(state: State<AppState>, id: String) -> Result<(), String> {
+    let conn = state.db.lock().map_err(|e| e.to_string())?;
+    if let Ok(path) = conn.query_row::<String, _, _>(
+        "SELECT stored_path FROM attachments WHERE id = ?1",
+        params![id],
+        |r| r.get(0),
+    ) {
+        let _ = fs::remove_file(path);
+    }
+    conn.execute("DELETE FROM attachments WHERE id = ?1", params![id])
+        .map_err(|e| e.to_string())?;
+    Ok(())
 }
 
 #[tauri::command]
@@ -1291,15 +1322,18 @@ pub fn run() {
             delete_procedure_type,
             list_procedures,
             create_procedure,
+            delete_procedure,
             add_procedure_result,
             list_prescription_templates,
             save_prescription_template,
             delete_prescription_template,
             list_prescriptions,
             create_prescription,
+            delete_prescription,
             list_attachments,
             save_attachment_bytes,
             read_attachment_base64,
+            delete_attachment,
             list_backups,
             create_local_backup,
             create_encrypted_cloud_backup,

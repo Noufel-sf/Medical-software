@@ -531,6 +531,13 @@ export const tbibApi = {
     return pr;
   },
 
+  async deleteProcedure(id: string): Promise<void> {
+    if (isTauriRuntime()) return invoke("delete_procedure", { id });
+    const s = loadStore();
+    s.procedures = s.procedures.filter((p) => p.id !== id);
+    saveStore(s);
+  },
+
   async addProcedureResult(input: {
     procedureId: string;
     resultText: string;
@@ -638,6 +645,13 @@ export const tbibApi = {
     return rx;
   },
 
+  async deletePrescription(id: string): Promise<void> {
+    if (isTauriRuntime()) return invoke("delete_prescription", { id });
+    const s = loadStore();
+    s.prescriptions = s.prescriptions.filter((r) => r.id !== id);
+    saveStore(s);
+  },
+
   async listAttachments(patientId?: string, visitId?: string): Promise<Attachment[]> {
     if (isTauriRuntime()) return invoke("list_attachments", { patientId, visitId });
     const s = loadStore();
@@ -677,6 +691,14 @@ export const tbibApi = {
   async readAttachmentBase64(id: string): Promise<string> {
     if (isTauriRuntime()) return invoke("read_attachment_base64", { id });
     return loadStore().attachmentData[id] ?? "";
+  },
+
+  async deleteAttachment(id: string): Promise<void> {
+    if (isTauriRuntime()) return invoke("delete_attachment", { id });
+    const s = loadStore();
+    s.attachments = s.attachments.filter((a) => a.id !== id);
+    delete s.attachmentData[id];
+    saveStore(s);
   },
 
   async listBackups(): Promise<BackupRecord[]> {

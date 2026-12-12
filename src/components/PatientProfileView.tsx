@@ -20,6 +20,9 @@ import {
   useCreatePrescription,
   useCreateProcedure,
   useCreateVisit,
+  useDeleteAttachment,
+  useDeletePrescription,
+  useDeleteProcedure,
   useDeleteVisit,
   usePatient,
   usePrescriptions,
@@ -83,9 +86,12 @@ export const PatientProfileView: React.FC<Props> = ({
   const updateVisit = useUpdateVisit();
   const deleteVisit = useDeleteVisit();
   const createProcedure = useCreateProcedure();
+  const deleteProcedure = useDeleteProcedure();
   const addProcedureResult = useAddProcedureResult();
   const createPrescription = useCreatePrescription();
+  const deletePrescription = useDeletePrescription();
   const saveAttachment = useSaveAttachment();
+  const deleteAttachment = useDeleteAttachment();
 
   // Div 1: Inline Patient Form State
   const [fullName, setFullName] = useState("");
@@ -165,7 +171,13 @@ export const PatientProfileView: React.FC<Props> = ({
   const [printRx, setPrintRx] = useState<Prescription | null>(null);
   const [previewAtt, setPreviewAtt] = useState<{ att: Attachment; dataUrl: string } | null>(null);
   const [noteSavedBadge, setNoteSavedBadge] = useState(false);
-  const [confirmVisitId, setConfirmVisitId] = useState<string | null>(null);
+  const [confirmTarget, setConfirmTarget] = useState<
+    | { kind: "visit"; id: string; label: string }
+    | { kind: "procedure"; id: string; label: string }
+    | { kind: "prescription"; id: string; label: string }
+    | { kind: "attachment"; id: string; label: string }
+    | null
+  >(null);
   const procFormRef = useRef<HTMLFormElement>(null);
   const rxFormRef = useRef<HTMLFormElement>(null);
 
@@ -244,12 +256,20 @@ export const PatientProfileView: React.FC<Props> = ({
     }
   };
 
-  const executeConfirmDeleteVisit = async () => {
-    if (!confirmVisitId) return;
-    await deleteVisit.mutateAsync(confirmVisitId);
-    if (selectedVisitId === confirmVisitId) setSelectedVisitId(null);
-    notify("info", "Visite supprimée.");
-    setConfirmVisitId(null);
+  const executeConfirmDelete = async () => {
+    if (!confirmTarget) return;
+    if (confirmTarget.kind === "visit") {
+      await deleteVisit.mutateAsync(confirmTarget.id);
+      if (selectedVisitId === confirmTarget.id) setSelectedVisitId(null);
+    } else if (confirmTarget.kind === "procedure") {
+      await deleteProcedure.mutateAsync(confirmTarget.id);
+    } else if (confirmTarget.kind === "prescription") {
+      await deletePrescription.mutateAsync(confirmTarget.id);
+    } else if (confirmTarget.kind === "attachment") {
+      await deleteAttachment.mutateAsync(confirmTarget.id);
+    }
+    notify("info", `« ${confirmTarget.label} » supprimé.`);
+    setConfirmTarget(null);
   };
 
   const handleSaveVisitNote = async (visitId: string, note: string, visitDate: string) => {
@@ -640,7 +660,13 @@ export const PatientProfileView: React.FC<Props> = ({
 
             <button
               type="button"
-              onClick={() => setConfirmVisitId(selectedVisit.id)}
+              onClick={() =>
+                setConfirmTarget({
+                  kind: "visit",
+                  id: selectedVisit.id,
+                  label: `Visite du ${selectedVisit.visitDate}`,
+                })
+              }
               title="Supprimer cette visite"
               className="inline-flex items-center justify-center p-2 border border-border bg-surface text-danger hover:bg-danger-soft hover:border-danger-border transition cursor-pointer"
             >
@@ -760,7 +786,13 @@ export const PatientProfileView: React.FC<Props> = ({
                       <td className="py-3.5 px-4 text-end" onClick={(e) => e.stopPropagation()}>
                         <button
                           type="button"
-                          onClick={() => setConfirmVisitId(v.id)}
+                          onClick={() =>
+                            setConfirmTarget({
+                              kind: "visit",
+                              id: v.id,
+                              label: `Visite du ${v.visitDate}`,
+                            })
+                          }
                           title="Supprimer cette visite"
                           className="p-1.5 border border-border bg-surface text-danger hover:bg-danger-soft hover:border-danger-border cursor-pointer"
                         >
@@ -1033,17 +1065,33 @@ export const PatientProfileView: React.FC<Props> = ({
               <h4 className="text-sm font-bold text-foreground">{t.procedures}</h4>
               {visitProcedures.map((pr) => (
                 <div key={pr.id} className="p-4 bg-canvas border border-border space-y-2">
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
                     <span className="text-sm font-bold text-foreground">
                       {pr.procedureTypeName}
                     </span>
-                    <button
-                      onClick={() => setResultModalProcId(pr.id)}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline cursor-pointer"
-                    >
-                      <FilePlus2 className="w-3.5 h-3.5" />
-                      {t.addResult}
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => setResultModalProcId(pr.id)}
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline cursor-pointer"
+                      >
+                        <FilePlus2 className="w-3.5 h-3.5" />
+                        {t.addResult}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setConfirmTarget({
+                            kind: "procedure",
+                            id: pr.id,
+                            label: pr.procedureTypeName,
+                          })
+                        }
+                        title="Supprimer cet acte"
+                        className="p-1 border border-border bg-surface text-danger hover:bg-danger-soft hover:border-danger-border cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
                   {pr.details && <p className="text-xs text-slate-600">{pr.details}</p>}
                   {pr.results.length > 0 && (
@@ -1099,13 +1147,29 @@ export const PatientProfileView: React.FC<Props> = ({
                       {rx.medications.map((m) => m.name).join(" • ")}
                     </p>
                   </div>
-                  <button
-                    onClick={() => setPrintRx(rx)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-surface border border-border text-xs font-semibold text-slate-700 hover:border-primary-border hover:text-primary transition cursor-pointer"
-                  >
-                    <Printer className="w-3.5 h-3.5" />
-                    {t.printPreview}
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      onClick={() => setPrintRx(rx)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-surface border border-border text-xs font-semibold text-slate-700 hover:border-primary-border hover:text-primary transition cursor-pointer"
+                    >
+                      <Printer className="w-3.5 h-3.5" />
+                      {t.printPreview}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setConfirmTarget({
+                          kind: "prescription",
+                          id: rx.id,
+                          label: rx.title,
+                        })
+                      }
+                      title="Supprimer cette ordonnance"
+                      className="p-1.5 border border-border bg-surface text-danger hover:bg-danger-soft hover:border-danger-border cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -1117,14 +1181,33 @@ export const PatientProfileView: React.FC<Props> = ({
               <h4 className="text-sm font-bold text-foreground">Pièces jointes</h4>
               <div className="flex flex-wrap gap-2">
                 {visitAttachments.map((att) => (
-                  <button
+                  <div
                     key={att.id}
-                    onClick={() => handleOpenAttachment(att)}
-                    className="inline-flex items-center gap-2 px-3 py-2 bg-canvas border border-border text-xs font-semibold text-slate-700 hover:border-primary-border cursor-pointer"
+                    className="inline-flex items-center bg-canvas border border-border text-xs font-semibold text-slate-700"
                   >
-                    <Paperclip className="w-3.5 h-3.5 text-primary" />
-                    {att.fileName}
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenAttachment(att)}
+                      className="inline-flex items-center gap-2 px-3 py-2 hover:text-primary cursor-pointer"
+                    >
+                      <Paperclip className="w-3.5 h-3.5 text-primary" />
+                      {att.fileName}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setConfirmTarget({
+                          kind: "attachment",
+                          id: att.id,
+                          label: att.fileName,
+                        })
+                      }
+                      title="Supprimer la pièce jointe"
+                      className="px-2 py-2 border-s border-border text-danger hover:bg-danger-soft cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 ))}
               </div>
             </div>
@@ -1271,14 +1354,22 @@ export const PatientProfileView: React.FC<Props> = ({
       )}
 
       <ConfirmModal
-        open={confirmVisitId !== null}
-        title="Supprimer la visite"
-        message="Êtes-vous sûr de vouloir supprimer cette visite ainsi que ses actes et ordonnances associés ?"
+        open={confirmTarget !== null}
+        title={
+          confirmTarget?.kind === "visit"
+            ? "Supprimer la visite"
+            : confirmTarget?.kind === "procedure"
+            ? "Supprimer l'acte"
+            : confirmTarget?.kind === "prescription"
+            ? "Supprimer l'ordonnance"
+            : "Supprimer la pièce jointe"
+        }
+        message={`Êtes-vous sûr de vouloir supprimer « ${confirmTarget?.label ?? ""} » ? Cette action est irréversible.`}
         confirmLabel="Supprimer"
         cancelLabel={t.cancel}
         variant="danger"
-        onConfirm={executeConfirmDeleteVisit}
-        onCancel={() => setConfirmVisitId(null)}
+        onConfirm={executeConfirmDelete}
+        onCancel={() => setConfirmTarget(null)}
       />
     </div>
   );
