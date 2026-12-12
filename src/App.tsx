@@ -17,6 +17,7 @@ import {
 import { tbibApi } from "./api/tbibApi";
 import { BackupSettingsView } from "./components/BackupSettingsView";
 import { DashboardView, getAvatarColor, getInitials } from "./components/DashboardView";
+import { DataTableShell } from "./components/DataTableShell";
 import { PatientModal } from "./components/PatientModal";
 import { PatientProfileView } from "./components/PatientProfileView";
 import {
@@ -319,163 +320,264 @@ export function App() {
               t={t}
             />
           ) : tab === "patients" ? (
-            <div className="bg-white border border-slate-200 overflow-x-auto">
-              <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-700">
-                  {patients.length} {t.patients}
-                </span>
-              </div>
-              <table className="w-full text-start border-collapse">
-                <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    <th className="py-3 px-4 text-start">Patient</th>
-                    <th className="py-3 px-4 text-start">{t.age}</th>
-                    <th className="py-3 px-4 text-start">{t.phone}</th>
-                    <th className="py-3 px-4 text-start">{t.address}</th>
-                    <th className="py-3 px-4 text-end">{t.visits}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200 text-xs">
-                  {patients.map((p) => (
-                    <tr
-                      key={p.id}
-                      onClick={() => handleOpenPatient(p.id)}
-                      className="hover:bg-slate-50 cursor-pointer transition"
-                    >
-                      <td className="py-3.5 px-4">
-                        <div className="flex items-center gap-2.5">
-                          <span
-                            className={`w-7 h-7 rounded-full text-white text-[11px] font-bold flex items-center justify-center shrink-0 ${getAvatarColor(
-                              p.fullName
-                            )}`}
-                          >
-                            {getInitials(p.fullName)}
+            <DataTableShell
+              title={t.patients}
+              icon={<Users className="w-4 h-4 text-blue-600" />}
+              items={patients}
+              exportFileName="tbib-patients"
+              filterOptions={[
+                { value: "all", label: "Tous les patients" },
+                { value: "M", label: t.male },
+                { value: "F", label: t.female },
+                { value: "has_visits", label: "Avec visites" },
+              ]}
+              onFilter={(p, f) =>
+                f === "has_visits" ? (p.visitCount ?? 0) > 0 : p.gender === f
+              }
+              sortOptions={[
+                { value: "recent", label: "Plus récent", compare: (a, b) => b.updatedAt.localeCompare(a.updatedAt) },
+                { value: "az", label: "Nom (A → Z)", compare: (a, b) => a.fullName.localeCompare(b.fullName) },
+                { value: "visits", label: "Plus de visites", compare: (a, b) => (b.visitCount ?? 0) - (a.visitCount ?? 0) },
+              ]}
+              exportColumns={[
+                { header: "Nom", value: (p) => p.fullName },
+                { header: "Âge", value: (p) => computePatientAgeLabel(p, t.yearsOld) },
+                { header: "Téléphone", value: (p) => p.phone },
+                { header: "Adresse", value: (p) => p.address },
+                { header: "Visites", value: (p) => p.visitCount ?? 0 },
+              ]}
+            >
+              {(visiblePatients) => (
+                <table className="w-full text-start border-collapse">
+                  <thead>
+                    <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                      <th className="py-3 px-4 text-start">Patient</th>
+                      <th className="py-3 px-4 text-start">{t.age}</th>
+                      <th className="py-3 px-4 text-start">{t.phone}</th>
+                      <th className="py-3 px-4 text-start">{t.address}</th>
+                      <th className="py-3 px-4 text-end">{t.visits}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200 text-xs">
+                    {visiblePatients.map((p) => (
+                      <tr
+                        key={p.id}
+                        onClick={() => handleOpenPatient(p.id)}
+                        className="hover:bg-slate-50 cursor-pointer transition"
+                      >
+                        <td className="py-3.5 px-4">
+                          <div className="flex items-center gap-2.5">
+                            <span
+                              className={`w-7 h-7 rounded-full text-white text-[11px] font-bold flex items-center justify-center shrink-0 ${getAvatarColor(
+                                p.fullName
+                              )}`}
+                            >
+                              {getInitials(p.fullName)}
+                            </span>
+                            <span className="font-bold text-slate-900">{p.fullName}</span>
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-4 text-slate-600">
+                          {computePatientAgeLabel(p, t.yearsOld) || "—"}
+                        </td>
+                        <td className="py-3.5 px-4 text-slate-600">{p.phone || "—"}</td>
+                        <td className="py-3.5 px-4 text-slate-600">{p.address || "—"}</td>
+                        <td className="py-3.5 px-4 text-end">
+                          <span className="px-2.5 py-1 text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                            {p.visitCount ?? 0} {t.visits}
                           </span>
-                          <span className="font-bold text-slate-900">{p.fullName}</span>
-                        </div>
-                      </td>
-                      <td className="py-3.5 px-4 text-slate-600">
-                        {computePatientAgeLabel(p, t.yearsOld) || "—"}
-                      </td>
-                      <td className="py-3.5 px-4 text-slate-600">{p.phone || "—"}</td>
-                      <td className="py-3.5 px-4 text-slate-600">{p.address || "—"}</td>
-                      <td className="py-3.5 px-4 text-end">
-                        <span className="px-2.5 py-1 text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
-                          {p.visitCount ?? 0} {t.visits}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </DataTableShell>
           ) : tab === "visits" ? (
-            <div className="bg-white border border-slate-200 overflow-x-auto">
-              <table className="w-full text-start border-collapse">
-                <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    <th className="py-3 px-4 text-start">Patient</th>
-                    <th className="py-3 px-4 text-start">{t.visitNote}</th>
-                    <th className="py-3 px-4 text-start">{t.visitDate}</th>
-                    <th className="py-3 px-4 text-end">{t.procedures}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200 text-xs">
-                  {visits.map((v) => (
-                    <tr
-                      key={v.id}
-                      onClick={() => handleOpenPatient(v.patientId, v.id)}
-                      className="hover:bg-slate-50 cursor-pointer transition"
-                    >
-                      <td className="py-3.5 px-4 font-bold text-slate-900">{v.patientName}</td>
-                      <td className="py-3.5 px-4 text-slate-600">{v.note || "—"}</td>
-                      <td className="py-3.5 px-4 text-slate-600">{v.visitDate}</td>
-                      <td className="py-3.5 px-4 text-end">
-                        <span className="px-2.5 py-1 text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
-                          {v.proceduresCount ?? 0} actes • {v.prescriptionsCount ?? 0} ord.
-                        </span>
-                      </td>
+            <DataTableShell
+              title={t.visits}
+              icon={<CalendarDays className="w-4 h-4 text-blue-600" />}
+              items={visits}
+              exportFileName="tbib-visits"
+              filterOptions={[
+                { value: "all", label: "Toutes les visites" },
+                { value: "with_note", label: "Avec note clinique" },
+                { value: "with_proc", label: "Avec actes" },
+                { value: "with_rx", label: "Avec ordonnance" },
+              ]}
+              onFilter={(v, f) =>
+                f === "with_note"
+                  ? v.note.trim() !== ""
+                  : f === "with_proc"
+                  ? (v.proceduresCount ?? 0) > 0
+                  : (v.prescriptionsCount ?? 0) > 0
+              }
+              sortOptions={[
+                { value: "newest", label: "Plus récent", compare: (a, b) => b.visitDate.localeCompare(a.visitDate) },
+                { value: "oldest", label: "Plus ancien", compare: (a, b) => a.visitDate.localeCompare(b.visitDate) },
+              ]}
+              exportColumns={[
+                { header: "Patient", value: (v) => v.patientName ?? "" },
+                { header: "Date", value: (v) => v.visitDate },
+                { header: "Note", value: (v) => v.note },
+                { header: "Actes", value: (v) => v.proceduresCount ?? 0 },
+                { header: "Ordonnances", value: (v) => v.prescriptionsCount ?? 0 },
+              ]}
+            >
+              {(visibleVisits) => (
+                <table className="w-full text-start border-collapse">
+                  <thead>
+                    <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                      <th className="py-3 px-4 text-start">Patient</th>
+                      <th className="py-3 px-4 text-start">{t.visitNote}</th>
+                      <th className="py-3 px-4 text-start">{t.visitDate}</th>
+                      <th className="py-3 px-4 text-end">{t.procedures}</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200 text-xs">
+                    {visibleVisits.map((v) => (
+                      <tr
+                        key={v.id}
+                        onClick={() => handleOpenPatient(v.patientId, v.id)}
+                        className="hover:bg-slate-50 cursor-pointer transition"
+                      >
+                        <td className="py-3.5 px-4 font-bold text-slate-900">{v.patientName}</td>
+                        <td className="py-3.5 px-4 text-slate-600">{v.note || "—"}</td>
+                        <td className="py-3.5 px-4 text-slate-600">{v.visitDate}</td>
+                        <td className="py-3.5 px-4 text-end">
+                          <span className="px-2.5 py-1 text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                            {v.proceduresCount ?? 0} actes • {v.prescriptionsCount ?? 0} ord.
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </DataTableShell>
           ) : tab === "procedures" ? (
-            <div className="bg-white border border-slate-200 overflow-x-auto">
-              <table className="w-full text-start border-collapse">
-                <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    <th className="py-3 px-4 text-start">{t.procedures}</th>
-                    <th className="py-3 px-4 text-start">Patient</th>
-                    <th className="py-3 px-4 text-start">Détails</th>
-                    <th className="py-3 px-4 text-end">{t.resultHistory}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200 text-xs">
-                  {procedures.map((pr) => (
-                    <tr
-                      key={pr.id}
-                      onClick={() => handleOpenPatient(pr.patientId, pr.visitId)}
-                      className="hover:bg-slate-50 cursor-pointer transition"
-                    >
-                      <td className="py-3.5 px-4 font-bold text-slate-900">
-                        {pr.procedureTypeName}
-                      </td>
-                      <td className="py-3.5 px-4 text-blue-700 font-semibold">{pr.patientName}</td>
-                      <td className="py-3.5 px-4 text-slate-600">{pr.details || "—"}</td>
-                      <td className="py-3.5 px-4 text-end">
-                        <span className="px-2.5 py-1 text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
-                          {pr.results.length} résultat(s)
-                        </span>
-                      </td>
+            <DataTableShell
+              title={t.procedures}
+              icon={<Stethoscope className="w-4 h-4 text-blue-600" />}
+              items={procedures}
+              exportFileName="tbib-procedures"
+              filterOptions={[
+                { value: "all", label: "Tous les actes" },
+                { value: "has_results", label: "Avec résultats" },
+                { value: "pending_results", label: "Sans résultat" },
+              ]}
+              onFilter={(pr, f) =>
+                f === "has_results" ? pr.results.length > 0 : pr.results.length === 0
+              }
+              sortOptions={[
+                { value: "newest", label: "Plus récent", compare: (a, b) => b.createdAt.localeCompare(a.createdAt) },
+                { value: "oldest", label: "Plus ancien", compare: (a, b) => a.createdAt.localeCompare(b.createdAt) },
+              ]}
+              exportColumns={[
+                { header: "Acte", value: (pr) => pr.procedureTypeName },
+                { header: "Patient", value: (pr) => pr.patientName ?? "" },
+                { header: "Détails", value: (pr) => pr.details },
+                { header: "Résultats", value: (pr) => pr.results.length },
+              ]}
+            >
+              {(visibleProcs) => (
+                <table className="w-full text-start border-collapse">
+                  <thead>
+                    <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                      <th className="py-3 px-4 text-start">{t.procedures}</th>
+                      <th className="py-3 px-4 text-start">Patient</th>
+                      <th className="py-3 px-4 text-start">Détails</th>
+                      <th className="py-3 px-4 text-end">{t.resultHistory}</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200 text-xs">
+                    {visibleProcs.map((pr) => (
+                      <tr
+                        key={pr.id}
+                        onClick={() => handleOpenPatient(pr.patientId, pr.visitId)}
+                        className="hover:bg-slate-50 cursor-pointer transition"
+                      >
+                        <td className="py-3.5 px-4 font-bold text-slate-900">
+                          {pr.procedureTypeName}
+                        </td>
+                        <td className="py-3.5 px-4 text-blue-700 font-semibold">{pr.patientName}</td>
+                        <td className="py-3.5 px-4 text-slate-600">{pr.details || "—"}</td>
+                        <td className="py-3.5 px-4 text-end">
+                          <span className="px-2.5 py-1 text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                            {pr.results.length} résultat(s)
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </DataTableShell>
           ) : tab === "prescriptions" ? (
-            <div className="bg-white border border-slate-200 overflow-x-auto">
-              <table className="w-full text-start border-collapse">
-                <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    <th className="py-3 px-4 text-start">{t.prescriptions}</th>
-                    <th className="py-3 px-4 text-start">Patient</th>
-                    <th className="py-3 px-4 text-start">Médicaments</th>
-                    <th className="py-3 px-4 text-end">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200 text-xs">
-                  {prescriptions.map((rx) => (
-                    <tr key={rx.id} className="hover:bg-slate-50 transition">
-                      <td
-                        onClick={() => handleOpenPatient(rx.patientId, rx.visitId)}
-                        className="py-3.5 px-4 font-bold text-slate-900 cursor-pointer"
-                      >
-                        {rx.title}
-                      </td>
-                      <td
-                        onClick={() => handleOpenPatient(rx.patientId, rx.visitId)}
-                        className="py-3.5 px-4 text-blue-700 font-semibold cursor-pointer"
-                      >
-                        {rx.patientName}
-                      </td>
-                      <td className="py-3.5 px-4 text-slate-600">
-                        {rx.medications.map((m) => m.name).join(" • ")}
-                      </td>
-                      <td className="py-3.5 px-4 text-end">
-                        <button
-                          onClick={() => setPrintRx(rx)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:border-blue-500 hover:text-blue-600 cursor-pointer"
-                        >
-                          <Printer className="w-3.5 h-3.5" />
-                          {t.printPreview}
-                        </button>
-                      </td>
+            <DataTableShell
+              title={t.prescriptions}
+              icon={<Pill className="w-4 h-4 text-blue-600" />}
+              items={prescriptions}
+              exportFileName="tbib-prescriptions"
+              filterOptions={[
+                { value: "all", label: "Toutes les ordonnances" },
+                { value: "with_notes", label: "Avec recommandations" },
+              ]}
+              onFilter={(rx, f) => (f === "with_notes" ? rx.notes.trim() !== "" : true)}
+              sortOptions={[
+                { value: "newest", label: "Plus récent", compare: (a, b) => b.createdAt.localeCompare(a.createdAt) },
+                { value: "oldest", label: "Plus ancien", compare: (a, b) => a.createdAt.localeCompare(b.createdAt) },
+              ]}
+              exportColumns={[
+                { header: "Ordonnance", value: (rx) => rx.title },
+                { header: "Patient", value: (rx) => rx.patientName ?? "" },
+                { header: "Médicaments", value: (rx) => rx.medications.map((m) => m.name).join(" | ") },
+                { header: "Date", value: (rx) => rx.createdAt.slice(0, 10) },
+              ]}
+            >
+              {(visibleRxs) => (
+                <table className="w-full text-start border-collapse">
+                  <thead>
+                    <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                      <th className="py-3 px-4 text-start">{t.prescriptions}</th>
+                      <th className="py-3 px-4 text-start">Patient</th>
+                      <th className="py-3 px-4 text-start">Médicaments</th>
+                      <th className="py-3 px-4 text-end">Actions</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200 text-xs">
+                    {visibleRxs.map((rx) => (
+                      <tr key={rx.id} className="hover:bg-slate-50 transition">
+                        <td
+                          onClick={() => handleOpenPatient(rx.patientId, rx.visitId)}
+                          className="py-3.5 px-4 font-bold text-slate-900 cursor-pointer"
+                        >
+                          {rx.title}
+                        </td>
+                        <td
+                          onClick={() => handleOpenPatient(rx.patientId, rx.visitId)}
+                          className="py-3.5 px-4 text-blue-700 font-semibold cursor-pointer"
+                        >
+                          {rx.patientName}
+                        </td>
+                        <td className="py-3.5 px-4 text-slate-600">
+                          {rx.medications.map((m) => m.name).join(" • ")}
+                        </td>
+                        <td className="py-3.5 px-4 text-end">
+                          <button
+                            onClick={() => setPrintRx(rx)}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:border-blue-500 hover:text-blue-600 cursor-pointer"
+                          >
+                            <Printer className="w-3.5 h-3.5" />
+                            {t.printPreview}
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </DataTableShell>
           ) : tab === "backup" && profile ? (
             <BackupSettingsView
               profile={profile}

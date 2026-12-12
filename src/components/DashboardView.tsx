@@ -10,6 +10,7 @@ import {
 } from "recharts";
 import { Activity, CalendarDays, Clock, FileText, MoreHorizontal, Stethoscope, Users } from "lucide-react";
 import type { DashboardStats, Visit } from "../types";
+import { DataTableShell } from "./DataTableShell";
 
 interface Props {
   stats: DashboardStats | null;
@@ -248,73 +249,90 @@ export const DashboardView: React.FC<Props> = ({
         </div>
       </div>
 
-      {/* Bottom DentDz-style Visits Table */}
-      <div className="bg-white border border-slate-200 overflow-x-auto">
-        <table className="w-full text-start border-collapse">
-          <thead>
-            <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              <th className="py-3 px-4 text-start">ID</th>
-              <th className="py-3 px-4 text-start">Patient</th>
-              <th className="py-3 px-4 text-start">{t.visitNote}</th>
-              <th className="py-3 px-4 text-start">Date</th>
-              <th className="py-3 px-4 text-start">{t.procedures}</th>
-              <th className="py-3 px-4 text-end">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-200 text-xs">
-            {!stats?.recentVisits.length ? (
-              <tr>
-                <td colSpan={6} className="py-8 text-center text-slate-400">
-                  {t.noVisitsYet}
-                </td>
+      {/* Bottom DentDz-style Visits Table with Pagination */}
+      <DataTableShell
+        title={t.recentVisits}
+        items={stats?.recentVisits ?? []}
+        showTopToolbar={false}
+        defaultPageSize={5}
+        exportFileName="tbib-recent-visits"
+        exportColumns={[
+          { header: "Patient", value: (v) => v.patientName ?? "" },
+          { header: "Date", value: (v) => v.visitDate },
+          { header: "Note", value: (v) => v.note },
+        ]}
+        sortOptions={[
+          { value: "newest", label: "Plus récent", compare: (a, b) => b.visitDate.localeCompare(a.visitDate) },
+          { value: "oldest", label: "Plus ancien", compare: (a, b) => a.visitDate.localeCompare(b.visitDate) },
+        ]}
+      >
+        {(visibleVisits, startIdx) => (
+          <table className="w-full text-start border-collapse">
+            <thead>
+              <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                <th className="py-3 px-4 text-start">ID</th>
+                <th className="py-3 px-4 text-start">Patient</th>
+                <th className="py-3 px-4 text-start">{t.visitNote}</th>
+                <th className="py-3 px-4 text-start">Date</th>
+                <th className="py-3 px-4 text-start">{t.procedures}</th>
+                <th className="py-3 px-4 text-end">Actions</th>
               </tr>
-            ) : (
-              stats.recentVisits.map((v, idx) => (
-                <tr
-                  key={v.id}
-                  onClick={() => onOpenPatient(v.patientId, v.id)}
-                  className="hover:bg-slate-50/80 cursor-pointer transition"
-                >
-                  <td className="py-3.5 px-4 font-semibold text-slate-600">
-                    #VIS-{String(idx + 1).padStart(3, "0")}
-                  </td>
-                  <td className="py-3.5 px-4">
-                    <div className="flex items-center gap-2.5">
-                      <span
-                        className={`w-7 h-7 rounded-full text-white text-[11px] font-bold flex items-center justify-center shrink-0 ${getAvatarColor(
-                          v.patientName
-                        )}`}
-                      >
-                        {getInitials(v.patientName)}
-                      </span>
-                      <span className="font-bold text-slate-900">{v.patientName}</span>
-                    </div>
-                  </td>
-                  <td className="py-3.5 px-4 text-slate-600 max-w-xs truncate">
-                    {v.note || "—"}
-                  </td>
-                  <td className="py-3.5 px-4 text-slate-600">
-                    <span className="inline-flex items-center gap-1.5">
-                      <Clock className="w-3.5 h-3.5 text-slate-400" />
-                      {v.visitDate}
-                    </span>
-                  </td>
-                  <td className="py-3.5 px-4">
-                    <span className="px-2.5 py-1 text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
-                      {v.proceduresCount ?? 0} actes • {v.prescriptionsCount ?? 0} ord.
-                    </span>
-                  </td>
-                  <td className="py-3.5 px-4 text-end">
-                    <span className="inline-flex items-center justify-center w-7 h-7 border border-slate-200 text-slate-500 hover:bg-slate-100">
-                      <MoreHorizontal className="w-4 h-4" />
-                    </span>
+            </thead>
+            <tbody className="divide-y divide-slate-200 text-xs">
+              {!visibleVisits.length ? (
+                <tr>
+                  <td colSpan={6} className="py-8 text-center text-slate-400">
+                    {t.noVisitsYet}
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+              ) : (
+                visibleVisits.map((v, idx) => (
+                  <tr
+                    key={v.id}
+                    onClick={() => onOpenPatient(v.patientId, v.id)}
+                    className="hover:bg-slate-50/80 cursor-pointer transition"
+                  >
+                    <td className="py-3.5 px-4 font-semibold text-slate-600">
+                      #VIS-{String(startIdx + idx + 1).padStart(3, "0")}
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <div className="flex items-center gap-2.5">
+                        <span
+                          className={`w-7 h-7 rounded-full text-white text-[11px] font-bold flex items-center justify-center shrink-0 ${getAvatarColor(
+                            v.patientName
+                          )}`}
+                        >
+                          {getInitials(v.patientName)}
+                        </span>
+                        <span className="font-bold text-slate-900">{v.patientName}</span>
+                      </div>
+                    </td>
+                    <td className="py-3.5 px-4 text-slate-600 max-w-xs truncate">
+                      {v.note || "—"}
+                    </td>
+                    <td className="py-3.5 px-4 text-slate-600">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Clock className="w-3.5 h-3.5 text-slate-400" />
+                        {v.visitDate}
+                      </span>
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <span className="px-2.5 py-1 text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                        {v.proceduresCount ?? 0} actes • {v.prescriptionsCount ?? 0} ord.
+                      </span>
+                    </td>
+                    <td className="py-3.5 px-4 text-end">
+                      <span className="inline-flex items-center justify-center w-7 h-7 border border-slate-200 text-slate-500 hover:bg-slate-100">
+                        <MoreHorizontal className="w-4 h-4" />
+                      </span>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        )}
+      </DataTableShell>
     </div>
   );
 };
