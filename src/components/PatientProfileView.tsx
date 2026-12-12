@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   Calendar,
@@ -166,6 +166,24 @@ export const PatientProfileView: React.FC<Props> = ({
   const [previewAtt, setPreviewAtt] = useState<{ att: Attachment; dataUrl: string } | null>(null);
   const [noteSavedBadge, setNoteSavedBadge] = useState(false);
   const [confirmVisitId, setConfirmVisitId] = useState<string | null>(null);
+  const procFormRef = useRef<HTMLFormElement>(null);
+  const rxFormRef = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    if (showProcForm) {
+      requestAnimationFrame(() => {
+        procFormRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+    }
+  }, [showProcForm]);
+
+  useEffect(() => {
+    if (showRxForm) {
+      requestAnimationFrame(() => {
+        rxFormRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+    }
+  }, [showRxForm]);
 
   const validatePatientForm = (): boolean => {
     const errs: Record<string, string> = {};
@@ -832,8 +850,9 @@ export const PatientProfileView: React.FC<Props> = ({
           {/* Add Procedure Form */}
           {showProcForm && (
             <form
+              ref={procFormRef}
               onSubmit={handleAddProcedure}
-              className="bg-surface border border-warning-border p-5 space-y-3"
+              className="animate-view-in bg-surface border border-warning-border p-5 space-y-3"
             >
               <h4 className="text-sm font-bold text-foreground">{t.addProcedure}</h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -885,8 +904,9 @@ export const PatientProfileView: React.FC<Props> = ({
           {/* Add Prescription Form */}
           {showRxForm && (
             <form
+              ref={rxFormRef}
               onSubmit={handleAddPrescription}
-              className="bg-surface border border-success-border p-5 space-y-4"
+              className="animate-view-in bg-surface border border-success-border p-5 space-y-4"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h4 className="text-sm font-bold text-foreground">{t.addPrescription}</h4>
