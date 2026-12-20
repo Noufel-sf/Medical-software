@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   CalendarDays,
   ChevronRight,
+  Cloud,
+  CloudOff,
   DollarSign,
   Edit3,
   Eye,
@@ -18,7 +20,9 @@ import {
   Trash2,
   Users,
 } from "lucide-react";
+import { cloudApi } from "./api/cloudApi";
 import { BackupSettingsView } from "./components/BackupSettingsView";
+import { CloudAuthModal } from "./components/CloudAuthModal";
 import { ConfirmModal } from "./components/ConfirmModal";
 import { DashboardView, getAvatarColor, getInitials } from "./components/DashboardView";
 import { DataTableShell } from "./components/DataTableShell";
@@ -49,7 +53,25 @@ import {
 } from "./hooks/useTbibQueries";
 import { translations } from "./i18n";
 import { useAppStore, type NavTab } from "./store/useAppStore";
-import type { Language } from "./types";
+import type { DoctorProfile, Language } from "./types";
+
+const EMPTY_PROFILE: DoctorProfile = {
+  id: 1,
+  doctorName: "",
+  specialty: "",
+  clinicName: "",
+  phone: "",
+  address: "",
+  headerNote: "",
+  logoBase64: null,
+  language: "fr",
+  autoBackupEnabled: true,
+  autoBackupPath: "",
+  autoBackupKeepCount: 7,
+  cloudBackupEnabled: true,
+  cloudEndpoint: "",
+  updatedAt: "",
+};
 
 export function App() {
   // Zustand client state
@@ -60,6 +82,8 @@ export function App() {
     activeVisitId,
     sidebarOpen,
     onboardingCompleted,
+    dataMode,
+    cloudDoctor,
     printRx,
     toasts,
     setTab,
@@ -68,6 +92,8 @@ export function App() {
     openNewPatientPage,
     closePatient,
     toggleSidebar,
+    setCloudDoctor,
+    setCloudAuthOpen,
     setPrintRx,
     closeAllModals,
     notify,
@@ -98,6 +124,17 @@ export function App() {
   const { data: prescriptions = [] } = usePrescriptions();
   const { data: payments = [] } = usePayments();
 
+  useEffect(() => {
+    if (dataMode === "cloud" && !cloudDoctor) {
+      cloudApi
+        .getMe()
+        .then((me) => setCloudDoctor(me))
+        .catch(() => {
+          setCloudAuthOpen(true);
+        });
+    }
+  }, [dataMode, cloudDoctor, setCloudDoctor, setCloudAuthOpen]);
+
   const deletePatient = useDeletePatient();
   const deleteVisit = useDeleteVisit();
   const deleteProcedure = useDeleteProcedure();
@@ -105,7 +142,8 @@ export function App() {
   const deletePayment = useDeletePayment();
   const updateProfile = useUpdateDoctorProfile();
 
-  const lang: Language = profile?.language ?? "fr";
+  const effectiveProfile = profile ?? EMPTY_PROFILE;
+  const lang: Language = effectiveProfile.language ?? "fr";
   const t = translations[lang] ?? translations.fr;
   const isRtl = lang === "ar";
 
@@ -136,8 +174,7 @@ export function App() {
 
   const handleQuickLang = async (nextLang: Language) => {
     setLangMenuOpen(false);
-    if (!profile) return;
-    await updateProfile.mutateAsync({ ...profile, language: nextLang });
+    await updateProfile.mutateAsync({ ...effectiveProfile, language: nextLang });
     notify("info", `Langue: ${nextLang.toUpperCase()}`);
   };
 
@@ -251,7 +288,30 @@ export function App() {
             </nav>
           </div>
 
-          <div className="p-3 border-t border-slate-200">
+          <div className="p-3 border-t border-slate-200 space-y-2">
+            <button
+              type="button"
+              onClick={() => setCloudAuthOpen(true)}
+              className={`w-full flex items-center justify-between px-2.5 py-1.5 border text-[11px] font-semibold transition cursor-pointer ${
+                dataMode === "cloud"
+                  ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                  : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
+              }`}
+            >
+              <span className="flex items-center gap-1.5 truncate">
+                {dataMode === "cloud" ? (
+                  <Cloud className="w-3.5 h-3.5 shrink-0" />
+                ) : (
+                  <CloudOff className="w-3.5 h-3.5 shrink-0" />
+                )}
+                {dataMode === "cloud"
+                  ? cloudDoctor?.email || "Cloud Connecté"
+                  : "Mode Local (Hors-ligne)"}
+              </span>
+              <span className="text-[10px] underline shrink-0">
+                {dataMode === "cloud" ? "Gérer" : "Cloud"}
+              </span>
+            </button>
             {profile && (
               <button
                 type="button"
@@ -379,11 +439,28 @@ export function App() {
 
         {/* Body */}
         <main key={activePatientId ?? tab} className="animate-view-in flex-1 p-6 max-w-7xl w-full mx-auto">
-          {activePatientId && profile ? (
+          {dataMode === "cloud" && !cloudDoctor && (
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+              <div>
+                <span className="font-bold">Connexion Cloud requise :</span>{" "}
+                Connectez-vous à votre compte médecin pour charger et enregistrer les données réelles du serveur.
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setCloudAuthOpen(true)}
+                  className="bg-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-primary-hover cursor-pointer"
+                >
+                  Se connecter au Cloud
+                </button>
+              </div>
+            </div>
+          )}
+          {activePatientId ? (
             <PatientProfileView
               patientId={activePatientId}
               initialVisitId={activeVisitId}
-              profile={profile}
+              profile={effectiveProfile}
               t={t}
               onBack={closePatient}
             />
@@ -771,19 +848,19 @@ export function App() {
                 })
               }
             />
-          ) : tab === "backup" && profile ? (
-            <BackupSettingsView profile={profile} t={t} />
-          ) : tab === "settings" && profile ? (
-            <SettingsView profile={profile} t={t} />
+          ) : tab === "backup" ? (
+            <BackupSettingsView profile={effectiveProfile} t={t} />
+          ) : tab === "settings" ? (
+            <SettingsView profile={effectiveProfile} t={t} />
           ) : null}
         </main>
       </div>
 
-      {printRx && profile && (
+      {printRx && (
         <PrescriptionPrintModal
           prescription={printRx}
           patient={patients.find((p) => p.id === printRx.patientId)}
-          profile={profile}
+          profile={effectiveProfile}
           t={t}
           onClose={() => setPrintRx(null)}
         />
@@ -826,6 +903,7 @@ export function App() {
       />
 
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+      <CloudAuthModal />
     </div>
   );
 }

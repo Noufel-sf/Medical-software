@@ -1,6 +1,7 @@
 import { create } from "zustand";
+import { getDataMode, setDataModeStorage } from "../api/tbibApi";
 import type { ToastItem, ToastKind } from "../components/Toast";
-import type { Prescription } from "../types";
+import type { CurrentDoctorProfileDto, DataMode, Prescription } from "../types";
 
 export type NavTab =
   | "dashboard"
@@ -19,6 +20,9 @@ interface AppStoreState {
   activeVisitId: string | undefined;
   sidebarOpen: boolean;
   onboardingCompleted: boolean;
+  dataMode: DataMode;
+  cloudDoctor: CurrentDoctorProfileDto | null;
+  cloudAuthOpen: boolean;
 
   printRx: Prescription | null;
 
@@ -32,6 +36,9 @@ interface AppStoreState {
   toggleSidebar: () => void;
   completeOnboarding: () => void;
   reopenOnboarding: () => void;
+  setDataMode: (mode: DataMode) => void;
+  setCloudDoctor: (doc: CurrentDoctorProfileDto | null) => void;
+  setCloudAuthOpen: (open: boolean) => void;
 
   setPrintRx: (rx: Prescription | null) => void;
   closeAllModals: () => void;
@@ -64,6 +71,9 @@ export const useAppStore = create<AppStoreState>((set) => ({
   activeVisitId: undefined,
   sidebarOpen: getInitialSidebar(),
   onboardingCompleted: getInitialOnboarding(),
+  dataMode: getDataMode(),
+  cloudDoctor: null,
+  cloudAuthOpen: false,
 
   printRx: null,
 
@@ -104,6 +114,14 @@ export const useAppStore = create<AppStoreState>((set) => ({
     }
     set({ onboardingCompleted: false });
   },
+
+  setDataMode: (mode) => {
+    setDataModeStorage(mode);
+    set({ dataMode: mode });
+  },
+
+  setCloudDoctor: (cloudDoctor) => set({ cloudDoctor }),
+  setCloudAuthOpen: (cloudAuthOpen) => set({ cloudAuthOpen }),
 
   setPrintRx: (printRx) => set({ printRx }),
   closeAllModals: () =>
