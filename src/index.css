@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Manrope", "Cairo", ui-sans-serif, system-ui, sans-serif;
-  --font-arabic: "Cairo", "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Manrope", "Readex Pro", ui-sans-serif, system-ui, sans-serif;
+  --font-arabic: "Readex Pro", "Manrope", ui-sans-serif, system-ui, sans-serif;
 
   /* Semantic Design System Colors (DentDz Medical Palette) */
   --color-primary: #2563eb;
@@ -33,13 +33,13 @@
 }
 
 :root {
-  font-family: "Manrope", "Cairo", system-ui, -apple-system, sans-serif;
+  font-family: "Manrope", "Readex Pro", system-ui, -apple-system, sans-serif;
   color: var(--color-foreground);
   background-color: var(--color-canvas);
 }
 
 [dir="rtl"] {
-  font-family: "Cairo", "Manrope", system-ui, -apple-system, sans-serif;
+  font-family: "Readex Pro", "Manrope", system-ui, -apple-system, sans-serif;
 }
 
 /* Dentdz-inspired crisp scrollbar */
