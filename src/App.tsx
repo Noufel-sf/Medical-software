@@ -5,33 +5,29 @@ import {
   Cloud,
   CloudOff,
   DollarSign,
-  Edit3,
-  Eye,
   Globe,
   HardDriveDownload,
   LayoutDashboard,
   PanelLeft,
   Pill,
   Plus,
-  Printer,
   Search,
   Settings,
   Stethoscope,
-  Trash2,
   Users,
 } from "lucide-react";
 import { cloudApi } from "./api/cloudApi";
 import { BackupSettingsView } from "./components/BackupSettingsView";
 import { CloudAuthModal } from "./components/CloudAuthModal";
 import { ConfirmModal } from "./components/ConfirmModal";
-import { DashboardView, getAvatarColor, getInitials } from "./components/DashboardView";
-import { DataTableShell } from "./components/DataTableShell";
+import { DashboardView, getInitials } from "./components/DashboardView";
+import { PatientsPage } from "./components/pages/PatientsPage";
+import { PrescriptionsPage } from "./components/pages/PrescriptionsPage";
+import { ProceduresPage } from "./components/pages/ProceduresPage";
+import { VisitsPage } from "./components/pages/VisitsPage";
 import { PatientProfileView } from "./components/PatientProfileView";
 import { PaymentsView } from "./components/PaymentsView";
-import {
-  computePatientAgeLabel,
-  PrescriptionPrintModal,
-} from "./components/PrescriptionPrintModal";
+import { PrescriptionPrintModal } from "./components/PrescriptionPrintModal";
 import { SettingsView } from "./components/SettingsView";
 import { TbibLogo } from "./components/TbibLogo";
 import { ToastContainer } from "./components/Toast";
@@ -196,43 +192,50 @@ export function App() {
       ? patients.find((p) => p.id === activePatientId)?.fullName ?? t.patients
       : navItems.find((n) => n.id === tab)?.label ?? t.dashboard;
 
+  const confirmDeleteModal = (
+    <ConfirmModal
+      open={confirmDelete !== null}
+      title={
+        confirmDelete?.kind === "patient"
+          ? "Supprimer le dossier patient"
+          : confirmDelete?.kind === "visit"
+          ? "Supprimer la visite"
+          : confirmDelete?.kind === "procedure"
+          ? "Supprimer l'acte"
+          : confirmDelete?.kind === "payment"
+          ? "Supprimer le paiement"
+          : "Supprimer l'ordonnance"
+      }
+      message={`Êtes-vous sûr de vouloir supprimer « ${confirmDelete?.label ?? ""} » ? Cette action est irréversible.`}
+      confirmLabel="Supprimer"
+      cancelLabel={t.cancel}
+      variant="danger"
+      onConfirm={async () => {
+        if (!confirmDelete) return;
+        if (confirmDelete.kind === "patient") {
+          await deletePatient.mutateAsync(confirmDelete.id);
+        } else if (confirmDelete.kind === "visit") {
+          await deleteVisit.mutateAsync(confirmDelete.id);
+        } else if (confirmDelete.kind === "procedure") {
+          await deleteProcedure.mutateAsync(confirmDelete.id);
+        } else if (confirmDelete.kind === "prescription") {
+          await deletePrescription.mutateAsync(confirmDelete.id);
+        } else if (confirmDelete.kind === "payment") {
+          await deletePayment.mutateAsync(confirmDelete.id);
+        }
+        notify("info", `« ${confirmDelete.label} » supprimé.`);
+        setConfirmDelete(null);
+      }}
+      onCancel={() => setConfirmDelete(null)}
+    />
+  );
+
   if (!onboardingCompleted && profile) {
     return (
       <>
         <WelcomeWizard profile={profile} />
-        <ConfirmModal
-        open={confirmDelete !== null}
-        title={
-          confirmDelete?.kind === "patient"
-            ? "Supprimer le dossier patient"
-            : confirmDelete?.kind === "visit"
-            ? "Supprimer la visite"
-            : confirmDelete?.kind === "procedure"
-            ? "Supprimer l'acte"
-            : "Supprimer l'ordonnance"
-        }
-        message={`Êtes-vous sûr de vouloir supprimer « ${confirmDelete?.label ?? ""} » ? Cette action est irréversible.`}
-        confirmLabel="Supprimer"
-        cancelLabel={t.cancel}
-        variant="danger"
-        onConfirm={async () => {
-          if (!confirmDelete) return;
-          if (confirmDelete.kind === "patient") {
-            await deletePatient.mutateAsync(confirmDelete.id);
-          } else if (confirmDelete.kind === "visit") {
-            await deleteVisit.mutateAsync(confirmDelete.id);
-          } else if (confirmDelete.kind === "procedure") {
-            await deleteProcedure.mutateAsync(confirmDelete.id);
-          } else if (confirmDelete.kind === "prescription") {
-            await deletePrescription.mutateAsync(confirmDelete.id);
-          }
-          notify("info", `« ${confirmDelete.label} » supprimé.`);
-          setConfirmDelete(null);
-        }}
-        onCancel={() => setConfirmDelete(null)}
-      />
-
-      <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+        {confirmDeleteModal}
+        <ToastContainer toasts={toasts} onDismiss={dismissToast} />
       </>
     );
   }
@@ -475,364 +478,55 @@ export function App() {
               t={t}
             />
           ) : tab === "patients" ? (
-            <DataTableShell
-              title={t.patients}
-              icon={<Users className="w-4 h-4 text-primary" />}
-              items={patients}
-              exportFileName="tbib-patients"
-              filterOptions={[
-                { value: "all", label: "Tous les patients" },
-                { value: "M", label: t.male },
-                { value: "F", label: t.female },
-                { value: "has_visits", label: "Avec visites" },
-              ]}
-              onFilter={(p, f) =>
-                f === "has_visits" ? (p.visitCount ?? 0) > 0 : p.gender === f
+            <PatientsPage
+              patients={patients}
+              t={t}
+              onOpenPatient={handleOpenPatient}
+              onEditPatient={(id) => openPatient(id)}
+              onDeletePatient={(p) =>
+                setConfirmDelete({ kind: "patient", id: p.id, label: p.fullName })
               }
-              sortOptions={[
-                { value: "recent", label: "Plus récent", compare: (a, b) => b.updatedAt.localeCompare(a.updatedAt) },
-                { value: "az", label: "Nom (A → Z)", compare: (a, b) => a.fullName.localeCompare(b.fullName) },
-                { value: "visits", label: "Plus de visites", compare: (a, b) => (b.visitCount ?? 0) - (a.visitCount ?? 0) },
-              ]}
-              exportColumns={[
-                { header: "Nom", value: (p) => p.fullName },
-                { header: "Âge", value: (p) => computePatientAgeLabel(p, t.yearsOld) },
-                { header: "Téléphone", value: (p) => p.phone },
-                { header: "Visites", value: (p) => p.visitCount ?? 0 },
-              ]}
-            >
-              {(visiblePatients) => (
-                <table className="w-full text-start border-collapse">
-                  <thead>
-                    <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                      <th className="py-3 px-4 text-start">Patient</th>
-                      <th className="py-3 px-4 text-start">{t.age}</th>
-                      <th className="py-3 px-4 text-start">{t.phone}</th>
-                      <th className="py-3 px-4 text-start">{t.visits}</th>
-                      <th className="py-3 px-4 text-end">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-200 text-xs">
-                    {visiblePatients.map((p) => (
-                      <tr
-                        key={p.id}
-                        onClick={() => handleOpenPatient(p.id)}
-                        className="hover:bg-slate-50 cursor-pointer transition"
-                      >
-                        <td className="py-3.5 px-4">
-                          <div className="flex items-center gap-2.5">
-                            <span
-                              className={`w-7 h-7 rounded-full text-white text-[11px] font-bold flex items-center justify-center shrink-0 ${getAvatarColor(
-                                p.fullName
-                              )}`}
-                            >
-                              {getInitials(p.fullName)}
-                            </span>
-                            <span className="font-bold text-slate-900">{p.fullName}</span>
-                          </div>
-                        </td>
-                        <td className="py-3.5 px-4 text-slate-600">
-                          {computePatientAgeLabel(p, t.yearsOld) || "—"}
-                        </td>
-                        <td className="py-3.5 px-4 text-slate-600">{p.phone || "—"}</td>
-                        <td className="py-3.5 px-4">
-                          <span className="px-2.5 py-1 text-[11px] font-semibold bg-primary-soft text-primary border border-primary-border">
-                            {p.visitCount ?? 0} {t.visits}
-                          </span>
-                        </td>
-                        <td className="py-3.5 px-4 text-end" onClick={(e) => e.stopPropagation()}>
-                          <div className="inline-flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => openPatient(p.id)}
-                              title="Modifier"
-                              className="p-1.5 border border-border bg-surface text-slate-600 hover:text-primary hover:border-primary transition cursor-pointer"
-                            >
-                              <Edit3 className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setConfirmDelete({ kind: "patient", id: p.id, label: p.fullName })
-                              }
-                              title="Supprimer"
-                              className="p-1.5 border border-border bg-surface text-danger hover:bg-danger-soft hover:border-danger-border transition cursor-pointer"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </DataTableShell>
+            />
           ) : tab === "visits" ? (
-            <DataTableShell
-              title={t.visits}
-              icon={<CalendarDays className="w-4 h-4 text-primary" />}
-              items={visits}
-              exportFileName="tbib-visits"
-              filterOptions={[
-                { value: "all", label: "Toutes les visites" },
-                { value: "with_note", label: "Avec note clinique" },
-                { value: "with_proc", label: "Avec actes" },
-                { value: "with_rx", label: "Avec ordonnance" },
-              ]}
-              onFilter={(v, f) =>
-                f === "with_note"
-                  ? v.note.trim() !== ""
-                  : f === "with_proc"
-                  ? (v.proceduresCount ?? 0) > 0
-                  : (v.prescriptionsCount ?? 0) > 0
+            <VisitsPage
+              visits={visits}
+              t={t}
+              onOpenVisit={handleOpenPatient}
+              onDeleteVisit={(v) =>
+                setConfirmDelete({
+                  kind: "visit",
+                  id: v.id,
+                  label: `${v.patientName ?? "Patient"} (${v.visitDate})`,
+                })
               }
-              sortOptions={[
-                { value: "newest", label: "Plus récent", compare: (a, b) => b.visitDate.localeCompare(a.visitDate) },
-                { value: "oldest", label: "Plus ancien", compare: (a, b) => a.visitDate.localeCompare(b.visitDate) },
-              ]}
-              exportColumns={[
-                { header: "Patient", value: (v) => v.patientName ?? "" },
-                { header: "Date", value: (v) => v.visitDate },
-                { header: "Note", value: (v) => v.note },
-                { header: "Actes", value: (v) => v.proceduresCount ?? 0 },
-                { header: "Ordonnances", value: (v) => v.prescriptionsCount ?? 0 },
-              ]}
-            >
-              {(visibleVisits) => (
-                <table className="w-full text-start border-collapse">
-                  <thead>
-                    <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                      <th className="py-3 px-4 text-start">Patient</th>
-                      <th className="py-3 px-4 text-start">{t.visitNote}</th>
-                      <th className="py-3 px-4 text-start">{t.visitDate}</th>
-                      <th className="py-3 px-4 text-start">{t.procedures}</th>
-                      <th className="py-3 px-4 text-end">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-200 text-xs">
-                    {visibleVisits.map((v) => (
-                      <tr
-                        key={v.id}
-                        onClick={() => handleOpenPatient(v.patientId, v.id)}
-                        className="hover:bg-slate-50 cursor-pointer transition"
-                      >
-                        <td className="py-3.5 px-4 font-bold text-slate-900">{v.patientName}</td>
-                        <td className="py-3.5 px-4 text-slate-600">{v.note || "—"}</td>
-                        <td className="py-3.5 px-4 text-slate-600">{v.visitDate}</td>
-                        <td className="py-3.5 px-4">
-                          <span className="px-2.5 py-1 text-[11px] font-semibold bg-primary-soft text-primary border border-primary-border">
-                            {v.proceduresCount ?? 0} actes • {v.prescriptionsCount ?? 0} ord.
-                          </span>
-                        </td>
-                        <td className="py-3.5 px-4 text-end" onClick={(e) => e.stopPropagation()}>
-                          <div className="inline-flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => handleOpenPatient(v.patientId, v.id)}
-                              title="Ouvrir la visite"
-                              className="p-1.5 border border-border bg-surface text-slate-600 hover:text-primary hover:border-primary transition cursor-pointer"
-                            >
-                              <Eye className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setConfirmDelete({
-                                  kind: "visit",
-                                  id: v.id,
-                                  label: `${v.patientName ?? "Patient"} (${v.visitDate})`,
-                                })
-                              }
-                              title="Supprimer"
-                              className="p-1.5 border border-border bg-surface text-danger hover:bg-danger-soft hover:border-danger-border transition cursor-pointer"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </DataTableShell>
+            />
           ) : tab === "procedures" ? (
-            <DataTableShell
-              title={t.procedures}
-              icon={<Stethoscope className="w-4 h-4 text-primary" />}
-              items={procedures}
-              exportFileName="tbib-procedures"
-              filterOptions={[
-                { value: "all", label: "Tous les actes" },
-                { value: "has_results", label: "Avec résultats" },
-                { value: "pending_results", label: "Sans résultat" },
-              ]}
-              onFilter={(pr, f) =>
-                f === "has_results" ? pr.results.length > 0 : pr.results.length === 0
+            <ProceduresPage
+              procedures={procedures}
+              t={t}
+              onOpenVisit={handleOpenPatient}
+              onDeleteProcedure={(pr) =>
+                setConfirmDelete({
+                  kind: "procedure",
+                  id: pr.id,
+                  label: pr.procedureTypeName,
+                })
               }
-              sortOptions={[
-                { value: "newest", label: "Plus récent", compare: (a, b) => b.createdAt.localeCompare(a.createdAt) },
-                { value: "oldest", label: "Plus ancien", compare: (a, b) => a.createdAt.localeCompare(b.createdAt) },
-              ]}
-              exportColumns={[
-                { header: "Acte", value: (pr) => pr.procedureTypeName },
-                { header: "Patient", value: (pr) => pr.patientName ?? "" },
-                { header: "Détails", value: (pr) => pr.details },
-                { header: "Résultats", value: (pr) => pr.results.length },
-              ]}
-            >
-              {(visibleProcs) => (
-                <table className="w-full text-start border-collapse">
-                  <thead>
-                    <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                      <th className="py-3 px-4 text-start">{t.procedures}</th>
-                      <th className="py-3 px-4 text-start">Patient</th>
-                      <th className="py-3 px-4 text-start">Détails</th>
-                      <th className="py-3 px-4 text-start">{t.resultHistory}</th>
-                      <th className="py-3 px-4 text-end">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-200 text-xs">
-                    {visibleProcs.map((pr) => (
-                      <tr
-                        key={pr.id}
-                        onClick={() => handleOpenPatient(pr.patientId, pr.visitId)}
-                        className="hover:bg-slate-50 cursor-pointer transition"
-                      >
-                        <td className="py-3.5 px-4 font-bold text-slate-900">
-                          {pr.procedureTypeName}
-                        </td>
-                        <td className="py-3.5 px-4 text-primary font-semibold">{pr.patientName}</td>
-                        <td className="py-3.5 px-4 text-slate-600">{pr.details || "—"}</td>
-                        <td className="py-3.5 px-4">
-                          <span className="px-2.5 py-1 text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
-                            {pr.results.length} résultat(s)
-                          </span>
-                        </td>
-                        <td className="py-3.5 px-4 text-end" onClick={(e) => e.stopPropagation()}>
-                          <div className="inline-flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => handleOpenPatient(pr.patientId, pr.visitId)}
-                              title="Ouvrir la visite / résultats"
-                              className="p-1.5 border border-border bg-surface text-slate-600 hover:text-primary hover:border-primary transition cursor-pointer"
-                            >
-                              <Eye className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setConfirmDelete({
-                                  kind: "procedure",
-                                  id: pr.id,
-                                  label: pr.procedureTypeName,
-                                })
-                              }
-                              title="Supprimer"
-                              className="p-1.5 border border-border bg-surface text-danger hover:bg-danger-soft hover:border-danger-border transition cursor-pointer"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </DataTableShell>
+            />
           ) : tab === "prescriptions" ? (
-            <DataTableShell
-              title={t.prescriptions}
-              icon={<Pill className="w-4 h-4 text-primary" />}
-              items={prescriptions}
-              exportFileName="tbib-prescriptions"
-              filterOptions={[
-                { value: "all", label: "Toutes les ordonnances" },
-                { value: "with_notes", label: "Avec recommandations" },
-              ]}
-              onFilter={(rx, f) => (f === "with_notes" ? rx.notes.trim() !== "" : true)}
-              sortOptions={[
-                { value: "newest", label: "Plus récent", compare: (a, b) => b.createdAt.localeCompare(a.createdAt) },
-                { value: "oldest", label: "Plus ancien", compare: (a, b) => a.createdAt.localeCompare(b.createdAt) },
-              ]}
-              exportColumns={[
-                { header: "Ordonnance", value: (rx) => rx.title },
-                { header: "Patient", value: (rx) => rx.patientName ?? "" },
-                { header: "Médicaments", value: (rx) => rx.medications.map((m) => m.name).join(" | ") },
-                { header: "Date", value: (rx) => rx.createdAt.slice(0, 10) },
-              ]}
-            >
-              {(visibleRxs) => (
-                <table className="w-full text-start border-collapse">
-                  <thead>
-                    <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                      <th className="py-3 px-4 text-start">{t.prescriptions}</th>
-                      <th className="py-3 px-4 text-start">Patient</th>
-                      <th className="py-3 px-4 text-start">Médicaments</th>
-                      <th className="py-3 px-4 text-end">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-200 text-xs">
-                    {visibleRxs.map((rx) => (
-                      <tr key={rx.id} className="hover:bg-slate-50 transition">
-                        <td
-                          onClick={() => handleOpenPatient(rx.patientId, rx.visitId)}
-                          className="py-3.5 px-4 font-bold text-slate-900 cursor-pointer"
-                        >
-                          {rx.title}
-                        </td>
-                        <td
-                          onClick={() => handleOpenPatient(rx.patientId, rx.visitId)}
-                          className="py-3.5 px-4 text-primary font-semibold cursor-pointer"
-                        >
-                          {rx.patientName}
-                        </td>
-                        <td className="py-3.5 px-4 text-slate-600">
-                          {rx.medications.map((m) => m.name).join(" • ")}
-                        </td>
-                        <td className="py-3.5 px-4 text-end">
-                          <div className="inline-flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => setPrintRx(rx)}
-                              title={t.printPreview}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:border-primary hover:text-primary cursor-pointer"
-                            >
-                              <Printer className="w-3.5 h-3.5" />
-                              {t.printPreview}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleOpenPatient(rx.patientId, rx.visitId)}
-                              title="Ouvrir la visite"
-                              className="p-1.5 border border-border bg-surface text-slate-600 hover:text-primary hover:border-primary transition cursor-pointer"
-                            >
-                              <Eye className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setConfirmDelete({
-                                  kind: "prescription",
-                                  id: rx.id,
-                                  label: rx.title,
-                                })
-                              }
-                              title="Supprimer"
-                              className="p-1.5 border border-border bg-surface text-danger hover:bg-danger-soft hover:border-danger-border transition cursor-pointer"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </DataTableShell>
+            <PrescriptionsPage
+              prescriptions={prescriptions}
+              t={t}
+              onOpenVisit={handleOpenPatient}
+              onPrintRx={setPrintRx}
+              onDeleteRx={(rx) =>
+                setConfirmDelete({
+                  kind: "prescription",
+                  id: rx.id,
+                  label: rx.title,
+                })
+              }
+            />
           ) : tab === "payments" ? (
             <PaymentsView
               payments={payments}
@@ -863,41 +557,7 @@ export function App() {
         />
       )}
 
-      <ConfirmModal
-        open={confirmDelete !== null}
-        title={
-          confirmDelete?.kind === "patient"
-            ? "Supprimer le dossier patient"
-            : confirmDelete?.kind === "visit"
-            ? "Supprimer la visite"
-            : confirmDelete?.kind === "procedure"
-            ? "Supprimer l'acte"
-            : confirmDelete?.kind === "payment"
-            ? "Supprimer le paiement"
-            : "Supprimer l'ordonnance"
-        }
-        message={`Êtes-vous sûr de vouloir supprimer « ${confirmDelete?.label ?? ""} » ? Cette action est irréversible.`}
-        confirmLabel="Supprimer"
-        cancelLabel={t.cancel}
-        variant="danger"
-        onConfirm={async () => {
-          if (!confirmDelete) return;
-          if (confirmDelete.kind === "patient") {
-            await deletePatient.mutateAsync(confirmDelete.id);
-          } else if (confirmDelete.kind === "visit") {
-            await deleteVisit.mutateAsync(confirmDelete.id);
-          } else if (confirmDelete.kind === "procedure") {
-            await deleteProcedure.mutateAsync(confirmDelete.id);
-          } else if (confirmDelete.kind === "prescription") {
-            await deletePrescription.mutateAsync(confirmDelete.id);
-          } else if (confirmDelete.kind === "payment") {
-            await deletePayment.mutateAsync(confirmDelete.id);
-          }
-          notify("info", `« ${confirmDelete.label} » supprimé.`);
-          setConfirmDelete(null);
-        }}
-        onCancel={() => setConfirmDelete(null)}
-      />
+      {confirmDeleteModal}
 
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
       <CloudAuthModal />
