@@ -1,4 +1,5 @@
 import axios, { type AxiosRequestConfig } from "axios";
+import type { ClinicApi } from "./clinicApi";
 import type {
   AuthResponseDto,
   CleanupAbandonedUploadsResponseDto,
@@ -86,7 +87,14 @@ async function request<T>(config: AxiosRequestConfig): Promise<T> {
   }
 }
 
-export const cloudApi = {
+export const cloudApi: ClinicApi & {
+  uploadFileToCloudinary(
+    init: InitiateUploadResponseDto,
+    file: Blob | File,
+    filename: string
+  ): Promise<Record<string, unknown>>;
+  uploadOperationResultFile(file: File, operationId?: string): Promise<CloudUpload>;
+} = {
   // ── Auth ────────────────────────────────────────────────────────────────
   signup(input: SignupDto): Promise<AuthResponseDto> {
     return request<AuthResponseDto>({

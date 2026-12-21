@@ -1,3 +1,4 @@
+import type { ClinicApi } from "./clinicApi";
 import type {
   AuthResponseDto,
   CleanupAbandonedUploadsResponseDto,
@@ -496,7 +497,9 @@ function requireCurrentDoctor(db: LocalSwaggerDb): CloudDoctor & { _password: st
   return doc;
 }
 
-export const localSwaggerApi = {
+export const localSwaggerApi: ClinicApi & {
+  getDoctorRecord(): Promise<CloudDoctor>;
+} = {
   // ── Auth ────────────────────────────────────────────────────────────────
   async signup(input: SignupDto): Promise<AuthResponseDto> {
     const db = loadDb();

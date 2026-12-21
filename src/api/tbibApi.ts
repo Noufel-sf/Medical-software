@@ -1,6 +1,8 @@
 import { invoke } from "@tauri-apps/api/core";
+import { getDataMode, setDataModeStorage, type ClinicApi } from "./clinicApi";
 import { cloudApi, getCloudBaseUrl } from "./cloudApi";
 import { localSwaggerApi } from "./localSwaggerApi";
+export { getDataMode, setDataModeStorage };
 import type {
   Attachment,
   BackupRecord,
@@ -11,7 +13,6 @@ import type {
   CloudVisit,
   CreatePatientInput,
   DashboardStats,
-  DataMode,
   DoctorProfile,
   Language,
   MedicationItem,
@@ -30,25 +31,7 @@ import type {
 export const isTauriRuntime = (): boolean =>
   typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
-const DATA_MODE_KEY = "tbib_data_mode";
 const LANGUAGE_KEY = "tbib_ui_language";
-
-export function getDataMode(): DataMode {
-  try {
-    const saved = localStorage.getItem(DATA_MODE_KEY);
-    return saved === "cloud" ? "cloud" : "local";
-  } catch {
-    return "local";
-  }
-}
-
-export function setDataModeStorage(mode: DataMode): void {
-  try {
-    localStorage.setItem(DATA_MODE_KEY, mode);
-  } catch {
-    // ignore
-  }
-}
 
 function getStoredLanguage(): Language {
   try {
@@ -69,12 +52,8 @@ function setStoredLanguage(lang: Language): void {
 
 const isCloudMode = (): boolean => getDataMode() === "cloud";
 
-/**
- * Returns the active Swagger-compliant backend client:
- * - "local" -> localSwaggerApi (100% Swagger schemas + seed data)
- * - "cloud" -> cloudApi (Axios client -> https://tbib-clinic-backend.vercel.app)
- */
-const activeApi = () => (isCloudMode() ? cloudApi : localSwaggerApi);
+const getClinicApi = (): ClinicApi =>
+  isCloudMode() ? cloudApi : localSwaggerApi;
 
 function nowIso(): string {
   return new Date().toISOString();
@@ -215,7 +194,7 @@ export const tbibApi = {
     if (!isCloudMode() && isTauriRuntime()) {
       return invoke("get_doctor_profile");
     }
-    const me = await activeApi().getDoctorMe();
+    const me = await getClinicApi().getDoctorMe();
     const record = !isCloudMode()
       ? await localSwaggerApi.getDoctorRecord()
       : null;
@@ -243,7 +222,7 @@ export const tbibApi = {
     if (!isCloudMode() && isTauriRuntime()) {
       return invoke("update_doctor_profile", { profile });
     }
-    const updated = await activeApi().updateDoctorMe({
+    const updated = await getClinicApi().updateDoctorMe({
       fullName: profile.doctorName,
       specialty: profile.specialty || undefined,
       phone: profile.phone || undefined,
@@ -267,7 +246,7 @@ export const tbibApi = {
       return invoke("get_dashboard_stats", { months });
     }
     const range = months >= 3 ? "90d" : months === 2 ? "60d" : "30d";
-    const api = activeApi();
+    const api = getClinicApi();
     const [daily, patients, visits] = await Promise.all([
       api.getDashboardStats({ range }),
       api.listPatients(),
@@ -302,7 +281,7 @@ export const tbibApi = {
     if (!isCloudMode() && isTauriRuntime()) {
       return invoke("list_patients", { query });
     }
-    const api = activeApi();
+    const api = getClinicApi();
     const q = (query ?? "").trim();
     const rows = q ? await api.searchPatients(q, 50) : await api.listPatients();
     const visits = await api.listVisits();
@@ -329,7 +308,7 @@ export const tbibApi = {
     if (!isCloudMode() && isTauriRuntime()) {
       return invoke("get_patient", { id });
     }
-    const p = await activeApi().getPatientById(id);
+    const p = await getClinicApi().getPatientById(id);
     return mapSwaggerPatient(p);
   },
 
@@ -342,7 +321,7 @@ export const tbibApi = {
       typeof input.birthDate === "string" && input.birthDate.trim()
         ? parseInt(input.birthDate.slice(0, 4), 10)
         : undefined;
-    const created = await activeApi().createPatient({
+    const created = await getClinicApi().createPatient({
       firstName,
       lastName,
       phone: input.phone || undefined,
@@ -363,7 +342,7 @@ export const tbibApi = {
       typeof input.birthDate === "string" && input.birthDate.trim()
         ? parseInt(input.birthDate.slice(0, 4), 10)
         : undefined;
-    const updated = await activeApi().updatePatient(input.id, {
+    const updated = await getClinicApi().updatePatient(input.id, {
       firstName,
       lastName,
       phone: input.phone || undefined,
@@ -379,7 +358,7 @@ export const tbibApi = {
     if (!isCloudMode() && isTauriRuntime()) {
       return invoke("delete_patient", { id });
     }
-    return activeApi().deletePatient(id);
+    return getClinicApi().deletePatient(id);
   },
 
   // ── Visits ──────────────────────────────────────────────────────────────
@@ -387,7 +366,7 @@ export const tbibApi = {
     if (!isCloudMode() && isTauriRuntime()) {
       return invoke("list_visits", { patientId });
     }
-    const api = activeApi();
+    const api = getClinicApi();
     const [visits, patients] = await Promise.all([
       api.listVisits(patientId),
       api.listPatients(),
@@ -402,7 +381,7 @@ export const tbibApi = {
     if (!isCloudMode() && isTauriRuntime()) {
       return invoke("create_visit", { patientId, visitDate, note });
     }
-    const created = await activeApi().createVisit({
+    const created = await getClinicApi().createVisit({
       patientId,
       visitDate: visitDate && visitDate.trim() ? visitDate : todayYmd(),
       visitNote: note ?? "",
@@ -414,14 +393,14 @@ export const tbibApi = {
     if (!isCloudMode() && isTauriRuntime()) {
       return invoke("update_visit", { id, visitDate, note });
     }
-    await activeApi().updateVisit(id, { visitDate, visitNote: note });
+    await getClinicApi().updateVisit(id, { visitDate, visitNote: note });
   },
 
   async deleteVisit(id: string): Promise<void> {
     if (!isCloudMode() && isTauriRuntime()) {
       return invoke("delete_visit", { id });
     }
-    return activeApi().deleteVisit(id);
+    return getClinicApi().deleteVisit(id);
   },
 
   // ── Operation Types ─────────────────────────────────────────────────────
@@ -429,7 +408,7 @@ export const tbibApi = {
     if (!isCloudMode() && isTauriRuntime()) {
       return invoke("list_procedure_types");
     }
-    const rows = await activeApi().listOperationTypes();
+    const rows = await getClinicApi().listOperationTypes();
     return rows.map((ot, i) => ({
       id: ot.id,
       name: ot.name,
@@ -450,7 +429,7 @@ export const tbibApi = {
     if (!isCloudMode() && isTauriRuntime()) {
       return invoke("save_procedure_type", input);
     }
-    const api = activeApi();
+    const api = getClinicApi();
     const res = input.id
       ? await api.updateOperationType(input.id, { name: input.name })
       : await api.createOperationType({ name: input.name });
@@ -468,7 +447,7 @@ export const tbibApi = {
     if (!isCloudMode() && isTauriRuntime()) {
       return invoke("delete_procedure_type", { id });
     }
-    return activeApi().deleteOperationType(id);
+    return getClinicApi().deleteOperationType(id);
   },
 
   // ── Operations ──────────────────────────────────────────────────────────
@@ -476,7 +455,7 @@ export const tbibApi = {
     if (!isCloudMode() && isTauriRuntime()) {
       return invoke("list_procedures", { patientId, visitId });
     }
-    const api = activeApi();
+    const api = getClinicApi();
     const opTypes = await api.listOperationTypes();
     const opTypeMap = new Map(opTypes.map((ot) => [ot.id, ot.name]));
 
@@ -493,14 +472,14 @@ export const tbibApi = {
       api.listPatients(),
     ]);
     const pMap = new Map(patients.map((p) => [p.id, mapSwaggerPatient(p).fullName]));
-    const allOps: Procedure[] = [];
-    for (const v of visits.slice(0, 30)) {
-      const ops = v.operations ?? (await api.listOperationsByVisit(v.id));
-      for (const op of ops) {
-        allOps.push(mapSwaggerOperation(op, opTypeMap, pMap.get(op.patientId)));
-      }
-    }
-    return allOps;
+    const allOpsArrays = await Promise.all(
+      visits
+        .slice(0, 30)
+        .map(async (v) => v.operations ?? (await api.listOperationsByVisit(v.id)))
+    );
+    return allOpsArrays
+      .flat()
+      .map((op) => mapSwaggerOperation(op, opTypeMap, pMap.get(op.patientId)));
   },
 
   async createProcedure(input: {
@@ -513,7 +492,7 @@ export const tbibApi = {
     if (!isCloudMode() && isTauriRuntime()) {
       return invoke("create_procedure", input);
     }
-    const created = await activeApi().createOperation({
+    const created = await getClinicApi().createOperation({
       visitId: input.visitId,
       patientId: input.patientId,
       operationTypeId: input.procedureTypeId ?? undefined,
@@ -529,7 +508,7 @@ export const tbibApi = {
     if (!isCloudMode() && isTauriRuntime()) {
       return invoke("delete_procedure", { id });
     }
-    return activeApi().deleteOperation(id);
+    return getClinicApi().deleteOperation(id);
   },
 
   async addProcedureResult(input: {
@@ -540,7 +519,7 @@ export const tbibApi = {
     if (!isCloudMode() && isTauriRuntime()) {
       return invoke("add_procedure_result", input);
     }
-    const api = activeApi();
+    const api = getClinicApi();
     const existing = await api.getOperationById(input.procedureId);
     const nextNotes = [existing.notes, input.resultText].filter(Boolean).join("\n");
     const nextFileIds = input.attachmentId
@@ -565,7 +544,7 @@ export const tbibApi = {
     if (!isCloudMode() && isTauriRuntime()) {
       return invoke("list_prescription_templates");
     }
-    const rows = await activeApi().listPrescriptionTemplates();
+    const rows = await getClinicApi().listPrescriptionTemplates();
     return rows.map(mapSwaggerTemplate);
   },
 
@@ -580,7 +559,7 @@ export const tbibApi = {
     if (!isCloudMode() && isTauriRuntime()) {
       return invoke("save_prescription_template", input);
     }
-    const api = activeApi();
+    const api = getClinicApi();
     const payload = {
       name: input.title,
       headerConfig: {
@@ -605,7 +584,7 @@ export const tbibApi = {
     if (!isCloudMode() && isTauriRuntime()) {
       return invoke("delete_prescription_template", { id });
     }
-    return activeApi().deletePrescriptionTemplate(id);
+    return getClinicApi().deletePrescriptionTemplate(id);
   },
 
   // ── Prescriptions ───────────────────────────────────────────────────────
@@ -613,7 +592,7 @@ export const tbibApi = {
     if (!isCloudMode() && isTauriRuntime()) {
       return invoke("list_prescriptions", { patientId, visitId });
     }
-    const api = activeApi();
+    const api = getClinicApi();
     if (visitId) {
       const rows = await api.listPrescriptionsByVisit(visitId);
       return rows.map((r) => mapSwaggerPrescription(r, patientId ?? ""));
@@ -623,14 +602,13 @@ export const tbibApi = {
       api.listPatients(),
     ]);
     const pMap = new Map(patients.map((p) => [p.id, mapSwaggerPatient(p).fullName]));
-    const out: Prescription[] = [];
-    for (const v of visits.slice(0, 30)) {
-      const rows = v.prescriptions ?? (await api.listPrescriptionsByVisit(v.id));
-      for (const r of rows) {
-        out.push(mapSwaggerPrescription(r, v.patientId, pMap.get(v.patientId)));
-      }
-    }
-    return out;
+    const rxArrays = await Promise.all(
+      visits.slice(0, 30).map(async (v) => {
+        const rows = v.prescriptions ?? (await api.listPrescriptionsByVisit(v.id));
+        return rows.map((r) => mapSwaggerPrescription(r, v.patientId, pMap.get(v.patientId)));
+      })
+    );
+    return rxArrays.flat();
   },
 
   async createPrescription(input: {
@@ -644,7 +622,7 @@ export const tbibApi = {
     if (!isCloudMode() && isTauriRuntime()) {
       return invoke("create_prescription", input);
     }
-    const created = await activeApi().createPrescription({
+    const created = await getClinicApi().createPrescription({
       visitId: input.visitId,
       medications: input.medications,
       notes: input.notes,
@@ -660,7 +638,7 @@ export const tbibApi = {
     if (!isCloudMode() && isTauriRuntime()) {
       return invoke("delete_prescription", { id });
     }
-    return activeApi().deletePrescription(id);
+    return getClinicApi().deletePrescription(id);
   },
 
   // ── Uploads / Attachments ───────────────────────────────────────────────
@@ -668,7 +646,7 @@ export const tbibApi = {
     if (!isCloudMode() && isTauriRuntime()) {
       return invoke("list_attachments", { patientId, visitId });
     }
-    const uploads = await activeApi().listUploads();
+    const uploads = await getClinicApi().listUploads();
     return uploads
       .filter((u) => u.status === "COMPLETED")
       .map((u) => ({
@@ -696,7 +674,7 @@ export const tbibApi = {
       return invoke("save_attachment_bytes", input);
     }
     const blob = base64ToBlob(input.dataBase64, input.mimeType);
-    const api = activeApi();
+    const api = getClinicApi();
     const init = await api.initiateUpload({
       filename: input.fileName,
       contentType: input.mimeType,
