@@ -498,7 +498,6 @@ export function App() {
                 { header: "Nom", value: (p) => p.fullName },
                 { header: "Âge", value: (p) => computePatientAgeLabel(p, t.yearsOld) },
                 { header: "Téléphone", value: (p) => p.phone },
-                { header: "Adresse", value: (p) => p.address },
                 { header: "Visites", value: (p) => p.visitCount ?? 0 },
               ]}
             >
@@ -509,7 +508,6 @@ export function App() {
                       <th className="py-3 px-4 text-start">Patient</th>
                       <th className="py-3 px-4 text-start">{t.age}</th>
                       <th className="py-3 px-4 text-start">{t.phone}</th>
-                      <th className="py-3 px-4 text-start">{t.address}</th>
                       <th className="py-3 px-4 text-start">{t.visits}</th>
                       <th className="py-3 px-4 text-end">Actions</th>
                     </tr>
@@ -537,7 +535,6 @@ export function App() {
                           {computePatientAgeLabel(p, t.yearsOld) || "—"}
                         </td>
                         <td className="py-3.5 px-4 text-slate-600">{p.phone || "—"}</td>
-                        <td className="py-3.5 px-4 text-slate-600">{p.address || "—"}</td>
                         <td className="py-3.5 px-4">
                           <span className="px-2.5 py-1 text-[11px] font-semibold bg-primary-soft text-primary border border-primary-border">
                             {p.visitCount ?? 0} {t.visits}
