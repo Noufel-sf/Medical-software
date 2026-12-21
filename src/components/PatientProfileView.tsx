@@ -1,8 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
-  Calendar,
-  CalendarDays,
   DollarSign,
   Edit3,
   FilePlus2,
@@ -53,7 +51,9 @@ import {
   validateRequired,
 } from "../utils/validation";
 import { ConfirmModal } from "./ConfirmModal";
-import { DataTableShell } from "./DataTableShell";
+import { AddProcedureResultModal } from "./patient/AddProcedureResultModal";
+import { AttachmentPreviewModal } from "./patient/AttachmentPreviewModal";
+import { PatientVisitsTable } from "./patient/PatientVisitsTable";
 import { computePatientAgeLabel, PrescriptionPrintModal } from "./PrescriptionPrintModal";
 
 interface Props {
@@ -819,107 +819,20 @@ export const PatientProfileView: React.FC<Props> = ({
 
       {/* DIV 3: Visits Table (default) OR In-Place Visit Details with Back button */}
       {!selectedVisit ? (
-        <DataTableShell
-          title={t.visits}
-          icon={<CalendarDays className="w-4 h-4 text-primary" />}
-          items={visits}
-          defaultPageSize={5}
-          exportFileName={`tbib-visits-${patient?.fullName ?? "patient"}`}
-          filterOptions={[
-            { value: "all", label: "Toutes les visites" },
-            { value: "with_note", label: "Avec note clinique" },
-            { value: "with_proc", label: "Avec actes" },
-            { value: "with_rx", label: "Avec ordonnance" },
-          ]}
-          onFilter={(v, f) =>
-            f === "with_note"
-              ? v.note.trim() !== ""
-              : f === "with_proc"
-              ? (v.proceduresCount ?? 0) > 0
-              : (v.prescriptionsCount ?? 0) > 0
+        <PatientVisitsTable
+          visits={visits}
+          patientName={patient?.fullName}
+          isNew={isNew}
+          t={t}
+          onSelectVisit={setSelectedVisitId}
+          onDeleteVisit={(v) =>
+            setConfirmTarget({
+              kind: "visit",
+              id: v.id,
+              label: `Visite du ${v.visitDate}`,
+            })
           }
-          sortOptions={[
-            {
-              value: "newest",
-              label: "Plus récent",
-              compare: (a, b) => b.visitDate.localeCompare(a.visitDate),
-            },
-            {
-              value: "oldest",
-              label: "Plus ancien",
-              compare: (a, b) => a.visitDate.localeCompare(b.visitDate),
-            },
-          ]}
-          exportColumns={[
-            { header: "Date", value: (v) => v.visitDate },
-            { header: "Note", value: (v) => v.note },
-            { header: "Actes", value: (v) => v.proceduresCount ?? 0 },
-            { header: "Ordonnances", value: (v) => v.prescriptionsCount ?? 0 },
-          ]}
-        >
-          {(visibleVisits) => (
-            <table className="w-full text-start border-collapse">
-              <thead>
-                <tr className="border-b border-border bg-slate-50/70 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                  <th className="py-3 px-4 text-start">{t.visitDate}</th>
-                  <th className="py-3 px-4 text-start">{t.visitNote}</th>
-                  <th className="py-3 px-4 text-start">{t.procedures}</th>
-                  <th className="py-3 px-4 text-end">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border text-xs">
-                {!visibleVisits.length ? (
-                  <tr>
-                    <td colSpan={4} className="py-8 text-center text-muted">
-                      {isNew
-                        ? "Enregistrez le patient ci-dessus pour ajouter sa première visite."
-                        : t.noVisitsYet}
-                    </td>
-                  </tr>
-                ) : (
-                  visibleVisits.map((v) => (
-                    <tr
-                      key={v.id}
-                      onClick={() => setSelectedVisitId(v.id)}
-                      className="hover:bg-slate-50 cursor-pointer transition"
-                    >
-                      <td className="py-3.5 px-4 font-bold text-foreground">
-                        <span className="inline-flex items-center gap-1.5">
-                          <Calendar className="w-3.5 h-3.5 text-primary" />
-                          {v.visitDate}
-                        </span>
-                      </td>
-                      <td className="py-3.5 px-4 text-slate-600 max-w-md truncate">
-                        {v.note || "—"}
-                      </td>
-                      <td className="py-3.5 px-4">
-                        <span className="px-2.5 py-1 text-[11px] font-semibold bg-primary-soft text-primary border border-primary-border">
-                          {v.proceduresCount ?? 0} actes • {v.prescriptionsCount ?? 0} ord.
-                        </span>
-                      </td>
-                      <td className="py-3.5 px-4 text-end" onClick={(e) => e.stopPropagation()}>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setConfirmTarget({
-                              kind: "visit",
-                              id: v.id,
-                              label: `Visite du ${v.visitDate}`,
-                            })
-                          }
-                          title="Supprimer cette visite"
-                          className="p-1.5 border border-border bg-surface text-danger hover:bg-danger-soft hover:border-danger-border cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          )}
-        </DataTableShell>
+        />
       ) : (
         <div className="animate-view-in space-y-4">
           {/* In-place Visit Details Header + Back to Visits Table */}
@@ -1432,133 +1345,28 @@ export const PatientProfileView: React.FC<Props> = ({
         </div>
       )}
 
-      {/* Add Procedure Result Modal */}
-      {resultModalProcId && (
-        <div
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) {
-              setResultModalProcId(null);
-              setResultFile(null);
-            }
-          }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
-        >
-          <form
-            onSubmit={handleAddResult}
-            className="animate-modal-in bg-surface border border-border p-6 w-full max-w-md space-y-4"
-          >
-            <h4 className="text-base font-bold text-foreground">{t.addResult}</h4>
-            <div>
-              <textarea
-                rows={4}
-                autoFocus
-                value={resultText}
-                onChange={(e) => {
-                  setResultText(e.target.value);
-                  if (resultError) setResultError("");
-                }}
-                placeholder="Saisir le résultat (conservé dans l'historique sans écraser les précédents)..."
-                className={`w-full px-3.5 py-2.5 border text-sm ${
-                  resultError ? "border-rose-500 bg-rose-50/40" : "border-border"
-                }`}
-              />
-              {resultError && (
-                <p className="text-[11px] font-medium text-rose-600 mt-1">{resultError}</p>
-              )}
-            </div>
-            <div className="flex items-center justify-between gap-2">
-              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-surface-subtle text-slate-700 border border-border text-xs font-semibold hover:bg-slate-200/70 cursor-pointer">
-                <Paperclip className="w-3.5 h-3.5" />
-                {resultFile ? resultFile.fileName : "Joindre PDF / Image (optionnel)"}
-                <input
-                  type="file"
-                  accept=".pdf,image/png,image/jpeg,image/webp"
-                  className="hidden"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (!file) return;
-                    const reader = new FileReader();
-                    reader.onload = () => {
-                      const res = String(reader.result ?? "");
-                      const dataBase64 = res.includes(",") ? res.split(",")[1] : res;
-                      setResultFile({
-                        fileName: file.name,
-                        mimeType: file.type || "application/octet-stream",
-                        dataBase64,
-                      });
-                    };
-                    reader.readAsDataURL(file);
-                  }}
-                />
-              </label>
-              {resultFile && (
-                <button
-                  type="button"
-                  onClick={() => setResultFile(null)}
-                  className="text-xs text-rose-600 hover:underline cursor-pointer"
-                >
-                  Retirer
-                </button>
-              )}
-            </div>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setResultModalProcId(null);
-                  setResultFile(null);
-                }}
-                className="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-surface-subtle cursor-pointer"
-              >
-                {t.cancel}
-              </button>
-              <button
-                type="submit"
-                className="px-4 py-1.5 bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary-hover cursor-pointer"
-              >
-                {t.save}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+      <AddProcedureResultModal
+        open={Boolean(resultModalProcId)}
+        resultText={resultText}
+        resultError={resultError}
+        resultFile={resultFile}
+        t={t}
+        onChangeText={(text) => {
+          setResultText(text);
+          if (resultError) setResultError("");
+        }}
+        onChangeFile={setResultFile}
+        onSubmit={handleAddResult}
+        onClose={() => {
+          setResultModalProcId(null);
+          setResultFile(null);
+        }}
+      />
 
-      {/* Attachment Preview Modal */}
-      {previewAtt && (
-        <div
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) setPreviewAtt(null);
-          }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4"
-        >
-          <div className="animate-modal-in bg-surface border border-border w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden">
-            <div className="flex items-center justify-between px-5 py-3 border-b border-border">
-              <span className="text-sm font-bold text-foreground">{previewAtt.att.fileName}</span>
-              <button
-                onClick={() => setPreviewAtt(null)}
-                className="px-3 py-1 text-xs font-semibold bg-surface-subtle hover:bg-slate-200 cursor-pointer"
-              >
-                Fermer
-              </button>
-            </div>
-            <div className="p-4 overflow-auto flex-1 flex items-center justify-center bg-surface-subtle">
-              {previewAtt.att.mimeType.includes("pdf") ? (
-                <iframe
-                  src={previewAtt.dataUrl}
-                  className="w-full h-[70vh]"
-                  title="PDF"
-                />
-              ) : (
-                <img
-                  src={previewAtt.dataUrl}
-                  alt={previewAtt.att.fileName}
-                  className="max-h-[70vh]"
-                />
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+      <AttachmentPreviewModal
+        preview={previewAtt}
+        onClose={() => setPreviewAtt(null)}
+      />
 
       {printRx && (
         <PrescriptionPrintModal
