@@ -11,7 +11,7 @@ export const TbibLogo: React.FC<Props> = ({ size = "sm", className = "" }) => {
   return (
     <img
       src={clinicLogo}
-      alt="Tbib"
+      alt="Hakim"
       className={`${dim} object-contain shrink-0 ${className}`}
     />
   );

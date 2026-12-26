@@ -98,7 +98,7 @@ export const CloudAuthModal: React.FC = () => {
           <div className="flex items-center gap-2">
             <Cloud className="h-4 w-4 text-[var(--color-primary)]" />
             <h2 className="text-sm font-semibold text-slate-900">
-              Tbib Cloud Backend
+              Hakim Cloud Backend
             </h2>
           </div>
           <button

@@ -2,7 +2,7 @@ import { Language } from "./types";
 
 export const translations: Record<Language, Record<string, string>> = {
   fr: {
-    appTitle: "Tbib",
+    appTitle: "Hakim",
     appSubtitle: "Cabinet Médical",
     dashboard: "Tableau de bord",
     patients: "Patients",
@@ -58,7 +58,7 @@ export const translations: Record<Language, Record<string, string>> = {
     procedureTypes: "Types d'actes personnalisés",
   },
   ar: {
-    appTitle: "طبيب",
+    appTitle: "حكيم",
     appSubtitle: "إدارة العيادة الطبية",
     dashboard: "لوحة التحكم",
     patients: "المرضى",
@@ -114,7 +114,7 @@ export const translations: Record<Language, Record<string, string>> = {
     procedureTypes: "أنواع الإجراءات المخصصة",
   },
   en: {
-    appTitle: "Tbib",
+    appTitle: "Hakim",
     appSubtitle: "Doctor Management",
     dashboard: "Dashboard",
     patients: "Patients",

@@ -185,7 +185,7 @@ export const WelcomeWizard: React.FC<Props> = ({ profile }) => {
     e.preventDefault();
     await updateProfile.mutateAsync(form);
     completeOnboarding();
-    notify("success", "Bienvenue dans Tbib !");
+    notify("success", "Bienvenue dans Hakim !");
   };
 
   const steps = [
@@ -492,7 +492,7 @@ export const WelcomeWizard: React.FC<Props> = ({ profile }) => {
               <div className="bg-white p-1 border border-white/25 shrink-0">
                 <TbibLogo size="sm" />
               </div>
-              <span className="text-base font-extrabold tracking-tight">Tbib</span>
+              <span className="text-base font-extrabold tracking-tight">Hakim</span>
             </div>
 
             <div className="inline-flex items-center border border-white/25 bg-primary-deep/60 text-[11px] font-bold">
