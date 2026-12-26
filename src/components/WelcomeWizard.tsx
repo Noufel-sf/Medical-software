@@ -489,7 +489,9 @@ export const WelcomeWizard: React.FC<Props> = ({ profile }) => {
         <div>
           <div className="flex items-center justify-between gap-3 pb-8">
             <div className="flex items-center gap-2.5">
-              <TbibLogo size="sm" className="border border-white/25" />
+              <div className="bg-white p-1 border border-white/25 shrink-0">
+                <TbibLogo size="sm" />
+              </div>
               <span className="text-base font-extrabold tracking-tight">Tbib</span>
             </div>
 
