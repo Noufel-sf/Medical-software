@@ -245,7 +245,7 @@ export function App() {
       {/* DentDz-style Sharp Collapsible Sidebar */}
       <aside
         aria-hidden={!sidebarOpen}
-        style={{ width: sidebarOpen ? 240 : 0 }}
+        style={{ width: sidebarOpen ? "15rem" : 0 }}
         className={`no-print sticky top-0 h-screen shrink-0 min-w-0 bg-white border-slate-200 overflow-hidden transition-[width,opacity] duration-300 ease-in-out ${
           sidebarOpen ? "border-e opacity-100" : "border-e-0 opacity-0 pointer-events-none"
         }`}
@@ -277,7 +277,7 @@ export function App() {
                   <button
                     key={item.id}
                     onClick={() => setTab(item.id)}
-                    className={`w-full flex items-center gap-3 px-4 py-2.5 text-[13px] font-semibold transition cursor-pointer border-s-2 ${
+                    className={`w-full flex items-center gap-3 px-4 py-2.5 text-sm font-semibold transition cursor-pointer border-s-2 ${
                       active
                         ? "bg-primary-soft text-primary border-primary"
                         : "text-slate-600 border-transparent hover:bg-slate-50 hover:text-slate-900"
@@ -441,7 +441,7 @@ export function App() {
         </header>
 
         {/* Body */}
-        <main key={activePatientId ?? tab} className="animate-view-in flex-1 p-6 max-w-7xl w-full mx-auto">
+        <main key={activePatientId ?? tab} className="animate-view-in flex-1 p-6 max-w-7xl 2xl:max-w-[1680px] w-full mx-auto">
           {dataMode === "cloud" && !cloudDoctor && (
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
               <div>

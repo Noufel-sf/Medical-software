@@ -38,6 +38,29 @@
   background-color: var(--color-canvas);
 }
 
+/* Scale rem-based typography & spacing proportionally on wide desktop monitors */
+html {
+  font-size: 16px;
+}
+
+@media (min-width: 1400px) {
+  html {
+    font-size: 17px;
+  }
+}
+
+@media (min-width: 1536px) {
+  html {
+    font-size: 18px;
+  }
+}
+
+@media (min-width: 1920px) {
+  html {
+    font-size: 19px;
+  }
+}
+
 [dir="rtl"] {
   font-family: "Readex Pro", "Manrope", system-ui, -apple-system, sans-serif;
 }
@@ -109,6 +132,9 @@ button:not(:disabled):active {
 
 /* Clean A4/A5 Print Styles for Prescriptions */
 @media print {
+  html {
+    font-size: 16px !important;
+  }
   body {
     background: #ffffff !important;
     color: #0f172a !important;
